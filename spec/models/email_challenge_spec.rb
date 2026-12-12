@@ -76,6 +76,21 @@ RSpec.describe EmailChallenge, type: :model do
     end
   end
 
+  it "starts the email failure window when the send first checks the quota" do
+    freeze_time do
+      described_class.request_code(email)
+      travel 8.minutes
+      token = described_class.request_code(email)
+
+      travel 1.minute
+      4.times { expect(described_class.verify_code(token, nil)).to eq(:invalid) }
+
+      travel 6.minutes
+      expect(described_class.verify_code(token, nil)).to eq(:invalid)
+      expect(described_class.verify_code(token, delivered_otp)).to be_a(String)
+    end
+  end
+
   it "counts all local verification attempts independently of sends and resets the window" do
     freeze_time do
       100.times { expect(described_class.verify_code(nil, nil)).to eq(:invalid) }

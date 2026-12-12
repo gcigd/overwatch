@@ -2,6 +2,8 @@ class EmailChallengesController < ApplicationController
   before_action :no_store
   after_action :verify_authorized
 
+  rescue_from ActionDispatch::Http::Parameters::ParseError, with: :malformed_request
+
   def create
     authorize EmailChallenge
 
@@ -21,6 +23,11 @@ class EmailChallengesController < ApplicationController
 
   def pundit_user
     nil
+  end
+
+  def malformed_request
+    no_store
+    render json: { error: "invalid_challenge" }, status: :bad_request
   end
 
   def render_result(result, token_name, success_status)

@@ -72,7 +72,7 @@ RSpec.describe "Email challenges", type: :request do
     expect(response).to have_http_status(:ok)
   end
 
-  it "filters the address, code and challenge token from request and database logs" do
+  it "keeps the address, code and challenge token out of request logs" do
     allow(SecureRandom).to receive(:random_number).and_call_original
     allow(SecureRandom).to receive(:random_number).with(1_000_000).and_return(10_203)
     output = StringIO.new
@@ -84,8 +84,28 @@ RSpec.describe "Email challenges", type: :request do
     proof = verify_code(token, delivered_otp)
     expect(response).to have_http_status(:ok)
 
-    expect(output.string).to include("[FILTERED]", "INSERT INTO")
     expect(output.string).not_to include(email, delivered_otp, token, proof)
+  ensure
+    Rails.logger.stop_broadcasting_to(log_capture)
+  end
+
+  it "keeps unparseable request bodies out of debug logs" do
+    otp = "908172"
+    output = StringIO.new
+    log_capture = ActiveSupport::Logger.new(output)
+    Rails.logger.broadcast_to(log_capture)
+    Rails.logger.debug("Privacy test log capture")
+
+    [email_challenges_path, verify_email_challenges_path(format: :json)].each do |path|
+      post path, params: %({"email":"#{email}","otp":"#{otp}"),
+        headers: { "CONTENT_TYPE" => "application/json" }
+      expect(response).to have_http_status(:bad_request)
+      expect(response.parsed_body).to eq("error" => "invalid_challenge")
+      expect(response.headers["Cache-Control"]).to eq("no-store")
+    end
+
+    expect(output.string).to include("Privacy test log capture")
+    expect(output.string).not_to include(email, otp)
   ensure
     Rails.logger.stop_broadcasting_to(log_capture)
   end

@@ -9,9 +9,10 @@ class EmailChallengeLimit < ApplicationRecord
   end
 
   def available?(maximum, now, spacing: 0)
+    update!(started_at: now, used: 0) if window_ended?(now)
     return false if spacing.positive? && last_used_at && now < last_used_at + spacing
 
-    window_ended?(now) || used < maximum
+    used < maximum
   end
 
   def consume!(now)

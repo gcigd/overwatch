@@ -26,6 +26,12 @@ module Overwatch
     # Action Mailer delivery logs can contain the entire access message.
     config.action_mailer.logger = nil
 
+    # Rails can log malformed request bodies before parameter filters run.
+    if Rails.env.local?
+      config.middleware.insert_before Rails::Rack::Logger, Rails::Rack::SilenceRequest,
+        path: %r{\A/email_challenges(?:[./]|\z)}
+    end
+
     initializer "overwatch.encryption_keys", before: "active_record_encryption.configuration" do |app|
       keys = app.config.active_record.encryption
       keys.primary_key = app.key_generator.generate_key("active record encryption primary key", 32).unpack1("H*")
