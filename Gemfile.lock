@@ -85,6 +85,7 @@ GEM
     debug (1.11.2)
       irb (~> 1.10)
       reline (>= 0.3.8)
+    diff-lcs (1.6.2)
     drb (2.3.0)
     erb (6.1.0)
     erubi (1.13.1)
@@ -164,6 +165,8 @@ GEM
       rack
     puma (8.2.0)
       nio4r (~> 2.0)
+    pundit (2.5.2)
+      activesupport (>= 3.0.0)
     racc (1.8.1)
     rack (3.2.9)
     rack-session (2.1.2)
@@ -215,6 +218,23 @@ GEM
       tsort
     reline (0.7.0)
       io-console (~> 0.5)
+    rspec-core (3.13.7)
+      rspec-support (~> 3.13.0)
+    rspec-expectations (3.13.6)
+      diff-lcs (>= 1.2.0, < 2.0)
+      rspec-support (~> 3.13.0)
+    rspec-mocks (3.13.9)
+      diff-lcs (>= 1.2.0, < 2.0)
+      rspec-support (~> 3.13.0)
+    rspec-rails (8.1.0)
+      actionpack (>= 7.2)
+      activesupport (>= 7.2)
+      railties (>= 7.2)
+      rspec-core (>= 3.13.0, < 5.0.0)
+      rspec-expectations (>= 3.13.0, < 5.0.0)
+      rspec-mocks (>= 3.13.0, < 5.0.0)
+      rspec-support (>= 3.13.0, < 5.0.0)
+    rspec-support (3.13.8)
     securerandom (0.4.1)
     thor (1.5.0)
     timeout (0.6.1)
@@ -245,7 +265,9 @@ DEPENDENCIES
   pg (~> 1.1)
   propshaft
   puma (>= 5.0)
+  pundit (~> 2.5)
   rails (~> 8.1.4, >= 8.1.4.1)
+  rspec-rails (~> 8.0)
   tzinfo-data
 
 RUBY VERSION

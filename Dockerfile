@@ -7,3 +7,4 @@ RUN apt-get update \
 WORKDIR /app
 COPY Gemfile Gemfile.lock ./
 RUN bundle install
+COPY . .
