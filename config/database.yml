@@ -16,6 +16,4 @@ test:
 
 production:
   <<: *default
-  database: overwatch_production
-  username: overwatch
-  password: <%= ENV["OVERWATCH_DATABASE_PASSWORD"] %>
+  url: <%= ENV["DATABASE_URL"] %>

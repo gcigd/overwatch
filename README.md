@@ -30,6 +30,12 @@ docker-compose exec db psql -U overwatch -d overwatch_development
 
 When `Gemfile` dependencies or the `Dockerfile` change, rebuild the image with `docker-compose up --build`.
 
+## Production container
+
+Use `./Dockerfile.production` with the repository root as the build context. The image starts Rails in production mode and listens on `PORT`, which defaults to `10000`.
+
+Set `DATABASE_URL` to the internal Render PostgreSQL URL and provide a `SECRET_KEY_BASE` as a runtime secret. Configure Render to run `bin/rails db:migrate` as its pre-deploy command and use `/up` as its health check path.
+
 ## Project language
 
 English is the canonical language for this project. Use English for source code identifiers and comments, documentation, application text, commit messages, and pull requests.

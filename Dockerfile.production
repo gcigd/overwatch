@@ -1,0 +1,40 @@
+FROM ruby:3.4.13-slim-bookworm AS base
+
+WORKDIR /app
+
+ENV RAILS_ENV=production \
+    BUNDLE_DEPLOYMENT=1 \
+    BUNDLE_PATH=/usr/local/bundle \
+    BUNDLE_WITHOUT=development:test
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpq5 \
+    && rm -rf /var/lib/apt/lists/*
+
+FROM base AS build
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY Gemfile Gemfile.lock ./
+RUN bundle install && rm -rf "$BUNDLE_PATH"/ruby/*/cache
+
+COPY . .
+RUN SECRET_KEY_BASE_DUMMY=1 bin/rails assets:precompile && rm -rf tmp
+
+FROM base AS runtime
+
+COPY --from=build /usr/local/bundle /usr/local/bundle
+COPY --from=build /app /app
+
+RUN groupadd --system rails \
+    && useradd --system --gid rails --create-home rails \
+    && install -d -o rails -g rails log tmp tmp/pids
+
+USER rails
+
+ENV PORT=10000
+EXPOSE 10000
+
+CMD ["bin/rails", "server", "--binding", "0.0.0.0"]

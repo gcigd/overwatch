@@ -1,5 +1,8 @@
 .git
+.bundle
 .env*
+config/credentials/*.key
 config/master.key
 log
+public/assets
 tmp
