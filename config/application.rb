@@ -7,7 +7,7 @@ require "active_model/railtie"
 require "active_record/railtie"
 # require "active_storage/engine"
 require "action_controller/railtie"
-# require "action_mailer/railtie"
+require "action_mailer/railtie"
 # require "action_mailbox/engine"
 # require "action_text/engine"
 require "action_view/railtie"
@@ -22,6 +22,21 @@ module Overwatch
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
+
+    # Action Mailer delivery logs can contain the entire access message.
+    config.action_mailer.logger = nil
+
+    # Rails can log malformed request bodies before parameter filters run.
+    if Rails.env.local?
+      config.middleware.insert_before Rails::Rack::Logger, Rails::Rack::SilenceRequest,
+        path: %r{\A/+email_challenges(?:[./]|\z)}
+    end
+
+    initializer "overwatch.encryption_keys", before: "active_record_encryption.configuration" do |app|
+      keys = app.config.active_record.encryption
+      keys.primary_key = app.key_generator.generate_key("active record encryption primary key", 32).unpack1("H*")
+      keys.key_derivation_salt = app.key_generator.generate_key("active record encryption salt", 32).unpack1("H*")
+    end
 
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
