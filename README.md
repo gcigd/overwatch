@@ -29,12 +29,26 @@ Run **all development commands** inside Docker with the `docker-compose exec` pr
 ```sh
 docker-compose exec web bin/rails console
 docker-compose exec web bin/rails db:migrate
-docker-compose exec web bin/rails test
+docker-compose exec web bundle exec rspec
 docker-compose exec web bundle check
 docker-compose exec db psql -U overwatch -d overwatch_development
 ```
 
 When `Gemfile` dependencies or the `Dockerfile` change, rebuild the image with `docker-compose up --build`.
+
+## Run isolated verification
+
+Run this from the project root to build a test image, prepare a fresh PostgreSQL database, and run RSpec through `bin/ci`. The services have no published ports, and Compose removes the CI resources when the shell exits.
+
+```sh
+(
+  export COMPOSE_FILE=compose.ci.yaml
+  export COMPOSE_PROJECT_NAME="overwatch-ci-$(date +%s)-$$"
+  trap 'docker-compose down --volumes --rmi local' EXIT
+  docker-compose up -d --build --wait &&
+    docker-compose exec -T web bin/ci
+)
+```
 
 ## Render deployment option
 

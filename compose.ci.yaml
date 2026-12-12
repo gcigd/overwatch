@@ -1,0 +1,27 @@
+name: overwatch-ci
+
+services:
+  db:
+    image: postgres:18.7-bookworm
+    environment: &postgres_environment
+      POSTGRES_DB: overwatch_test
+      POSTGRES_USER: overwatch_ci
+      POSTGRES_PASSWORD: overwatch_ci
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    tmpfs:
+      - /var/lib/postgresql
+
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *postgres_environment
+      POSTGRES_HOST: db
+      RAILS_ENV: test
+    command: ["sleep", "infinity"]

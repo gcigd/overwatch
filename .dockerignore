@@ -1,5 +1,8 @@
 .git
+.agents
+.aws
 .bundle
+.codex
 .env*
 config/credentials/*.key
 config/master.key
