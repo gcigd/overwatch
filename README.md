@@ -36,6 +36,12 @@ Use `./Dockerfile.production` with the repository root as the build context. The
 
 Set `DATABASE_URL` to the internal Render PostgreSQL URL and provide a `SECRET_KEY_BASE` as a runtime secret. Configure Render to run `bin/rails db:migrate` as its pre-deploy command and use `/up` as its health check path.
 
+## Deploy to Heroku
+
+Use a Cedar app with the Ruby buildpack (`heroku/ruby`). Attach Heroku Postgres as the primary database to set `DATABASE_URL`, and set `SECRET_KEY_BASE` in the app's config vars before the first deploy.
+
+A push to the Heroku Git remote builds the application with the Ruby version and dependencies locked in `Gemfile.lock`. The `Procfile` runs `bin/rails db:migrate` during the release phase and starts Puma on the `PORT` assigned by Heroku. Verify the deployment at `/up`.
+
 ## Project language
 
 English is the canonical language for this project. Use English for source code identifiers and comments, documentation, application text, commit messages, and pull requests.

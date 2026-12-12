@@ -248,5 +248,8 @@ DEPENDENCIES
   rails (~> 8.1.4, >= 8.1.4.1)
   tzinfo-data
 
+RUBY VERSION
+   ruby 3.4.13p195
+
 BUNDLED WITH
    2.6.9
