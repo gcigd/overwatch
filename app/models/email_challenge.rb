@@ -1,0 +1,123 @@
+class EmailChallenge < ApplicationRecord
+  LIFETIME = 10.minutes
+  RESEND_SPACING = 60.seconds
+  SEND_LIMIT = 3
+  FAILURE_LIMIT = 5
+  IP_SEND_LIMIT = 20
+  IP_VERIFY_LIMIT = 100
+  TOKEN_FORMAT = /\A[A-Za-z0-9_-]{43}\z/
+  OTP_FORMAT = /\A[0-9]{6}\z/
+
+  encrypts :email
+  scope :pending, -> { where(verified_at: nil) }
+
+  generates_token_for :verified_access, expires_in: LIFETIME do
+    verified_at
+  end
+
+  class << self
+    def request_code(address)
+      return :limited unless consume_local_attempt("ip_send", IP_SEND_LIMIT)
+
+      email = normalize_email(address)
+      return :invalid unless email
+
+      email_key = digest("email", email)
+      with_email_limits(email_key) do |sends, failures|
+        now = Time.current
+        next :limited unless failures.available?(FAILURE_LIMIT, now)
+        next :limited unless sends.available?(SEND_LIMIT, now, spacing: RESEND_SPACING)
+
+        sends.consume!(now)
+        token = SecureRandom.urlsafe_base64(32)
+        challenge_key = digest("challenge", token)
+        otp = format("%06d", SecureRandom.random_number(1_000_000))
+        next :unavailable unless deliver_code(email, otp)
+
+        pending.where(email_key:).delete_all
+        create!(email:, email_key:, challenge_key:, otp_key: digest(challenge_key, otp), expires_at: now + LIFETIME)
+        token
+      end
+    end
+
+    def verify_code(token, otp)
+      return :limited unless consume_local_attempt("ip_verify", IP_VERIFY_LIMIT)
+      return :invalid unless token.is_a?(String) && TOKEN_FORMAT.match?(token)
+
+      challenge = pending.find_by(challenge_key: digest("challenge", token))
+      return :invalid unless challenge
+
+      with_email_limits(challenge.email_key) do |_sends, failures|
+        now = Time.current
+        challenge = pending.find_by(id: challenge.id)
+        next :invalid unless challenge && now < challenge.expires_at
+        next :limited unless failures.available?(FAILURE_LIMIT, now)
+
+        if matches_code?(challenge, otp)
+          challenge.update!(verified_at: now, otp_key: nil)
+          challenge.generate_token_for(:verified_access)
+        else
+          failures.consume!(now)
+          next :invalid if failures.available?(FAILURE_LIMIT, now)
+
+          pending.where(email_key: challenge.email_key).delete_all
+          :limited
+        end
+      end
+    end
+
+    # Server-side handoff for account creation or sign-in.
+    def verified_email(verification_token)
+      return unless verification_token.is_a?(String)
+
+      challenge = find_by_token_for(:verified_access, verification_token)
+      challenge.email if challenge&.verified_at?
+    end
+
+    private
+
+    def consume_local_attempt(operation, maximum)
+      # The local flow has no trusted proxy and uses one conservative IP bucket.
+      EmailChallengeLimit.with_bucket(operation, "local") do |bucket|
+        now = Time.current
+        next false unless bucket.available?(maximum, now)
+
+        bucket.consume!(now)
+        true
+      end
+    end
+
+    def with_email_limits(email_key)
+      # The send row serializes issuance and verification for the same address.
+      EmailChallengeLimit.with_bucket("email_send", email_key) do |sends|
+        failures = EmailChallengeLimit.find_or_create_by!(operation: "email_failure", subject_key: email_key)
+        yield sends, failures
+      end
+    end
+
+    def normalize_email(address)
+      return unless address.is_a?(String)
+
+      email = address.strip.downcase
+      email if email.bytesize <= 320 && URI::MailTo::EMAIL_REGEXP.match?(email) && email.split("@", 2).last.include?(".")
+    end
+
+    def deliver_code(email, otp)
+      EmailChallengeMailer.with(email:, otp:).code.deliver_now
+      true
+    rescue StandardError
+      Rails.logger.warn("Email challenge delivery failed")
+      false
+    end
+
+    def matches_code?(challenge, otp)
+      otp.is_a?(String) && OTP_FORMAT.match?(otp) &&
+        ActiveSupport::SecurityUtils.secure_compare(challenge.otp_key, digest(challenge.challenge_key, otp))
+    end
+
+    def digest(purpose, value)
+      key = Rails.application.key_generator.generate_key("email challenge lookup", 32)
+      OpenSSL::HMAC.hexdigest("SHA256", key, "#{purpose}:#{value}")
+    end
+  end
+end
