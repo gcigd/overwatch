@@ -1,0 +1,39 @@
+name: overwatch-dev
+
+services:
+  db:
+    image: postgres:18.7-bookworm
+    environment: &postgres_environment
+      POSTGRES_DB: postgres
+      POSTGRES_USER: overwatch
+      POSTGRES_PASSWORD: overwatch
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - postgres_data:/var/lib/postgresql
+
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *postgres_environment
+      POSTGRES_HOST: db
+    command:
+      - sh
+      - -ec
+      - |
+        rm -f tmp/pids/server.pid
+        bin/rails db:prepare
+        exec bin/rails server --binding 0.0.0.0
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - .:/app
+
+volumes:
+  postgres_data:

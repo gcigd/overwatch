@@ -1,0 +1,21 @@
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS", 5) %>
+
+development: &local
+  <<: *default
+  host: <%= ENV["POSTGRES_HOST"] %>
+  username: <%= ENV["POSTGRES_USER"] %>
+  password: <%= ENV["POSTGRES_PASSWORD"] %>
+  database: overwatch_development
+
+test:
+  <<: *local
+  database: overwatch_test
+
+production:
+  <<: *default
+  database: overwatch_production
+  username: overwatch
+  password: <%= ENV["OVERWATCH_DATABASE_PASSWORD"] %>

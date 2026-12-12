@@ -1,0 +1,35 @@
+# Overwatch
+
+A minimal Ruby on Rails application with PostgreSQL for development in Docker.
+
+## Start the development environment
+
+With Docker running, run this command from the project root.
+
+```sh
+docker-compose up
+```
+
+Compose builds the Rails image on the first run and waits for PostgreSQL to accept connections. Rails prepares the databases and serves the application at [http://localhost:3000](http://localhost:3000).
+
+To try code reloading, edit `app/controllers/home_controller.rb` and refresh the page. The source code is mounted in the container, and Rails detects changes on the next request.
+
+Press `Ctrl+C` to stop the services. PostgreSQL data persists in the `postgres_data` volume.
+
+## Run development commands
+
+Run **all development commands** inside Docker with the `docker-compose exec` prefix. Use the `web` service for Ruby, Rails, Bundler, and tests. Use `db` for the PostgreSQL client.
+
+```sh
+docker-compose exec web bin/rails console
+docker-compose exec web bin/rails db:migrate
+docker-compose exec web bin/rails test
+docker-compose exec web bundle check
+docker-compose exec db psql -U overwatch -d overwatch_development
+```
+
+When `Gemfile` dependencies or the `Dockerfile` change, rebuild the image with `docker-compose up --build`.
+
+## Project language
+
+English is the canonical language for this project. Use English for source code identifiers and comments, documentation, application text, commit messages, and pull requests.
