@@ -29,7 +29,7 @@ module Overwatch
     # Rails can log malformed request bodies before parameter filters run.
     if Rails.env.local?
       config.middleware.insert_before Rails::Rack::Logger, Rails::Rack::SilenceRequest,
-        path: %r{\A/email_challenges(?:[./]|\z)}
+        path: %r{\A/+email_challenges(?:[./]|\z)}
     end
 
     initializer "overwatch.encryption_keys", before: "active_record_encryption.configuration" do |app|

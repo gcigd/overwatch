@@ -96,7 +96,12 @@ RSpec.describe "Email challenges", type: :request do
     Rails.logger.broadcast_to(log_capture)
     Rails.logger.debug("Privacy test log capture")
 
-    [email_challenges_path, verify_email_challenges_path(format: :json)].each do |path|
+    paths = [
+      email_challenges_path,
+      verify_email_challenges_path(format: :json),
+      "http://www.example.com//email_challenges//verify"
+    ]
+    paths.each do |path|
       post path, params: %({"email":"#{email}","otp":"#{otp}"),
         headers: { "CONTENT_TYPE" => "application/json" }
       expect(response).to have_http_status(:bad_request)
