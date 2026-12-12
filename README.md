@@ -2,6 +2,12 @@
 
 A minimal Ruby on Rails application with PostgreSQL for development in Docker.
 
+The initial Rails deployment runs on [Heroku as `lumetral`](https://lumetral-c9f9a53a4a41.herokuapp.com/).
+
+## Feature planning
+
+See [AGENTS.md](AGENTS.md) for Rails conventions, RSpec and Pundit, the limit on browser tests, and the image deferral. The [feature delivery draft](docs/feature-delivery.md) records the OverwatchJS inventory, where to track Rails work in Notion, and the readiness checks for `project-delivery`.
+
 ## Start the development environment
 
 With Docker running, run this command from the project root.
@@ -30,7 +36,7 @@ docker-compose exec db psql -U overwatch -d overwatch_development
 
 When `Gemfile` dependencies or the `Dockerfile` change, rebuild the image with `docker-compose up --build`.
 
-## Production container
+## Render deployment option
 
 Use `./Dockerfile.production` with the repository root as the build context. The image starts Rails in production mode and listens on `PORT`, which defaults to `10000`.
 
