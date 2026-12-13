@@ -1,0 +1,90 @@
+class PublicationsController < ApplicationController
+  before_action :no_store
+  after_action :verify_policy_scoped, only: :show
+  after_action :verify_authorized, except: :show
+
+  rescue_from Pundit::NotAuthorizedError, with: :reject_composer
+
+  def new
+    authorize Publication
+    @publication = current_user.publications.build(attempt_id: SecureRandom.uuid)
+    @publication.channel = member_channels.find_by(slug: params.permit(:channel)[:channel])
+    render_composer
+  end
+
+  def create
+    attributes = params.expect(publication: [:title, :description, :channel_id, :attempt_id])
+    @publication = Publication.new(attributes.merge(author: current_user))
+    authorize Publication, :new?
+
+    # The account lock serializes a logical attempt even when the channel changes.
+    current_user.with_lock do
+      original = current_user.publications.find_by(attempt_id: @publication.attempt_id)
+      if original
+        replay(original)
+      elsif @publication.valid?
+        publish
+      else
+        render_composer(status: :unprocessable_content)
+      end
+    end
+  rescue ActiveRecord::Deadlocked, ActiveRecord::LockWaitTimeout
+    @publication.errors.add(:base, :temporarily_unavailable)
+    render_composer(status: :service_unavailable)
+  end
+
+  def show
+    @publication = policy_scope(Publication).includes(:author, :channel).find_by(id: params[:id])
+    render :unavailable, status: :not_found unless @publication
+  end
+
+  private
+
+  def publish
+    authorize @publication
+    if PublicationContactWarning.detected?(@publication) &&
+        (params[:confirmed] != "yes" || !PublicationContactWarning.confirmed?(@publication, params[:confirmation_token].to_s))
+      @confirmation_token = PublicationContactWarning.issue(@publication)
+      render_composer(status: :unprocessable_content)
+    else
+      # Keep the verified membership through the insert.
+      membership = current_user.channel_memberships.lock.find_by(channel_id: @publication.channel_id)
+      raise Pundit::NotAuthorizedError unless membership
+
+      @publication.save!
+      redirect_to publication_path(@publication), status: :see_other
+    end
+  end
+
+  def replay(original)
+    if original.content_digest == @publication.composition_digest
+      redirect_to publication_path(original), status: :see_other
+    else
+      @attempt_conflict = true
+      @publication.errors.add(:base, :attempt_conflict)
+      render_composer(status: :conflict)
+    end
+  end
+
+  def reject_composer
+    if action_name == "new"
+      redirect_to access_path, status: :see_other
+    elsif current_user
+      @publication.errors.add(:base, :membership_required)
+      render_composer(status: :forbidden)
+    else
+      @session_required = true
+      render_composer(status: :unauthorized)
+    end
+  end
+
+  def member_channels
+    current_user.channels.order(:name, :id)
+  end
+
+  def render_composer(status: :ok)
+    @channels = current_user ? member_channels.to_a : []
+    @publication.channel = @channels.first if @publication.channel_id.nil? && @channels.one? && status == :ok
+    render :new, status:
+  end
+end

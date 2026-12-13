@@ -15,7 +15,8 @@
   <div class="auth-card">
     <p class="text-xl font-semibold break-all">@<%= current_user.username %></p>
     <div class="flex flex-wrap gap-3">
-      <%= link_to t("channels.create"), new_channel_path, class: "auth-button auth-primary" %>
+      <%= link_to t("publications.new"), new_publication_path, class: "auth-button auth-primary" %>
+      <%= link_to t("channels.create"), new_channel_path, class: "auth-button auth-outline" %>
       <%= button_to t("access.sign_out"), session_path, method: :delete, class: "auth-button auth-outline" %>
       <%= link_to t("access.back_home"), root_path, class: "auth-button auth-ghost" %>
     </div>

@@ -13,6 +13,9 @@
     <p class="text-sm text-muted-foreground"><%= t("channels.owner") %>: @<%= @channel.owner.username %></p>
     <% if @member %>
       <p class="inline-block rounded-md bg-accent px-2 py-1 text-xs font-medium" role="status"><%= t("channels.member") %></p>
+      <% if policy(Publication).new? %>
+        <%= link_to t("publications.new"), new_publication_path(channel: @channel.slug), class: "auth-button auth-primary self-start" %>
+      <% end %>
     <% elsif policy(@channel).join? %>
       <% content_for :head do %>
         <%= javascript_importmap_tags %>
