@@ -2,7 +2,7 @@ en:
   legal:
     skip: "Skip to content"
     navigation: "Legal documents"
-    footer_links:
+    document_names:
       terms: "Terms of Use"
       privacy: "Privacy Notice"
     related_document: "Related document"

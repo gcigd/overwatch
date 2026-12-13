@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class LegalDocument < Data.define(:key, :version, :title, :effective_date, :sections)
+class LegalDocument < Data.define(:key, :version, :effective_date, :sections)
   CURRENT_VERSIONS = {
     "terms" => "lumetral-draft-v3",
     "privacy" => "lumetral-draft-v3"
@@ -16,8 +16,7 @@ class LegalDocument < Data.define(:key, :version, :title, :effective_date, :sect
       drafts[version] ||= JSON.parse(Rails.root.join("config/legal_drafts/en", "#{version}.json").read)
       text = drafts.fetch(version).fetch(key)
 
-      [ key, new(key:, version:, title: text.fetch("title"),
-        effective_date: text.fetch("effectiveDate"), sections: text.fetch("sections")) ]
+      [ key, new(key:, version:, effective_date: text.fetch("effectiveDate"), sections: text.fetch("sections")) ]
     end
   end
 end

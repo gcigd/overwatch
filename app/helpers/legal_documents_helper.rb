@@ -15,6 +15,10 @@ module LegalDocumentsHelper
     "lumetral.example" => "https://lumetral.example"
   }.freeze
 
+  def legal_document_name(document)
+    t("legal.document_names.#{document.key}")
+  end
+
   def legal_review_text(text)
     review_text = text.gsub(Regexp.union(REVIEW_VALUES.keys), REVIEW_VALUES)
 

@@ -33,11 +33,11 @@
     </main>
     <% if @documents %>
       <footer class="border-t border-border">
-        <div class="mx-auto max-w-7xl px-4 py-4 sm:px-6">
-          <nav aria-label="<%= t("legal.navigation") %>" class="flex flex-col items-start gap-x-6 sm:flex-row">
+        <div class="mx-auto max-w-7xl px-4 py-1 sm:px-6">
+          <nav aria-label="<%= t("legal.navigation") %>" class="flex flex-wrap gap-x-6">
             <% @documents.each_value do |document| %>
-              <%= link_to t("legal.footer_links.#{document.key}"), legal_document_path(document.key),
-                class: "inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground" %>
+              <%= link_to legal_document_name(document), legal_document_path(document.key),
+                class: "inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground sm:min-h-8" %>
             <% end %>
           </nav>
         </div>
