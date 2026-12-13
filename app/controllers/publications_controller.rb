@@ -19,15 +19,21 @@ class PublicationsController < ApplicationController
     authorize Publication, :new?
 
     # The account lock serializes a logical attempt even when the channel changes.
-    current_user.with_lock do
+    outcome = current_user.with_lock do
       original = current_user.publications.find_by(attempt_id: @publication.attempt_id)
       if original
         replay(original)
       elsif @publication.valid?
         publish
       else
-        render_composer(status: :unprocessable_content)
+        :unprocessable_content
       end
+    end
+
+    if outcome.is_a?(Publication)
+      redirect_to publication_path(outcome), status: :see_other
+    else
+      render_composer(status: outcome)
     end
   rescue ActiveRecord::Deadlocked, ActiveRecord::LockWaitTimeout
     return render_unavailable_composer unless @publication
@@ -84,25 +90,23 @@ class PublicationsController < ApplicationController
     if PublicationContactWarning.detected?(@publication) &&
         (params[:confirmed] != "yes" || !PublicationContactWarning.confirmed?(@publication, params[:confirmation_token].to_s))
       @confirmation_token = PublicationContactWarning.issue(@publication)
-      render_composer(status: :unprocessable_content)
+      :unprocessable_content
     else
       # Keep the verified membership through the insert.
       membership = current_user.channel_memberships.lock.find_by(channel_id: @publication.channel_id)
       raise Pundit::NotAuthorizedError unless membership
 
       @publication.save!
-      redirect_to publication_path(@publication), status: :see_other
+      @publication
     end
   end
 
   def replay(original)
-    if original.content_digest == @publication.composition_digest
-      redirect_to publication_path(original), status: :see_other
-    else
-      @attempt_conflict = true
-      @publication.errors.add(:base, :attempt_conflict)
-      render_composer(status: :conflict)
-    end
+    return original if original.content_digest == @publication.composition_digest
+
+    @attempt_conflict = true
+    @publication.errors.add(:base, :attempt_conflict)
+    :conflict
   end
 
   def reject_composer

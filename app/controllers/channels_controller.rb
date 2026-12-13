@@ -56,19 +56,7 @@ class ChannelsController < ApplicationController
     @channel = Channel.new(owner: current_user)
     authorize @channel
     @channel.assign_attributes(@submitted_channel_fields)
-
-    if @channel.save
-      redirect_to channel_path(@channel.slug), status: :see_other, flash: { channel_created: @channel.slug }
-    elsif @channel.errors.of_kind?(:base, :creation_failed)
-      render :new, status: :service_unavailable
-    else
-      render :new, status: monthly_limit? ? :too_many_requests : :unprocessable_content
-    end
-  rescue ActiveRecord::RecordNotUnique
-    raise unless Channel.exists?(slug: @channel.slug)
-
-    @channel.errors.add(:slug, :taken)
-    render :new, status: :conflict
+    save_channel
   rescue ActiveRecord::Deadlocked, ActiveRecord::LockWaitTimeout
     @channel&.errors&.add(:base, :creation_failed)
     @current_session = nil unless @channel
@@ -82,6 +70,21 @@ class ChannelsController < ApplicationController
   end
 
   private
+
+  def save_channel
+    if @channel.save
+      redirect_to channel_path(@channel.slug), status: :see_other, flash: { channel_created: @channel.slug }
+    elsif @channel.errors.of_kind?(:base, :creation_failed)
+      render :new, status: :service_unavailable
+    else
+      render :new, status: monthly_limit? ? :too_many_requests : :unprocessable_content
+    end
+  rescue ActiveRecord::RecordNotUnique
+    raise unless Channel.exists?(slug: @channel.slug)
+
+    @channel.errors.add(:slug, :taken)
+    render :new, status: :conflict
+  end
 
   def load_channel
     @channel = policy_scope(Channel).includes(:owner).find_by!(slug: request.path_parameters.fetch(:slug))

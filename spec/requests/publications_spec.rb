@@ -264,6 +264,28 @@ RSpec.describe "Text publications", type: :request do
     expect { submit(attributes) }.to change(Publication, :count).by(1)
   end
 
+  it "lets the same attempt recover a publication when the commit acknowledgement is lost" do
+    cookies[:overwatch_access] = session_cookie_for(author)
+    lost_acknowledgement = true
+    allow_any_instance_of(User).to receive(:with_lock).and_wrap_original do |lock, &operation|
+      outcome = lock.call(&operation)
+      if lost_acknowledgement
+        lost_acknowledgement = false
+        raise ActiveRecord::ConnectionFailed
+      end
+      outcome
+    end
+
+    expect { submit(attributes, origin_channel: channel.slug) }.to change(Publication, :count).by(1)
+    expect(response).to have_http_status(:service_unavailable)
+    expect(page.at_css("input[name='publication[attempt_id]']")["value"]).to eq(attempt_id)
+    expect(page.at_css("textarea").text).to eq(attributes[:description])
+    expect(cancel_path).to eq(channel_path(channel.slug))
+
+    expect { submit(attributes, origin_channel: channel.slug) }.not_to change(Publication, :count)
+    expect(response).to redirect_to(publication_path(Publication.sole))
+  end
+
   it "requires fresh confirmation after text or channel changes and replays confirmed content" do
     other_channel
     cookies[:overwatch_access] = session_cookie_for(author)
