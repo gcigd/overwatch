@@ -18,4 +18,7 @@
   <ol class="space-y-6" role="list">
     <%= render partial: "publications/feed_card", collection: publications, as: :publication, locals: { heading: } %>
   </ol>
+  <% if more_path %>
+    <%= link_to t("public_navigation.more"), more_path, class: "auth-button auth-outline", rel: "next" %>
+  <% end %>
 <% end %>

@@ -6,6 +6,9 @@ RSpec.describe "Home", type: :request do
 
     expect(response).to have_http_status(:ok)
     page = Nokogiri::HTML(response.body)
+    expect(page.at_css("title").text).to eq("Lumetral")
+    expect(page.at_css('meta[name="application-name"]')["content"]).to eq("Lumetral")
+    expect(page.at_css('header [aria-current="page"]').text).to eq("Home")
     expect(page.at_css("h1").text).to eq("Recent publications")
     expect(page.at_css("main h2").text).to eq("No publications yet.")
     expect(page.at_css("main a[href='#{channels_path}']").text).to eq("Channels")

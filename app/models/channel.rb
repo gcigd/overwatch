@@ -7,6 +7,9 @@ class Channel < ApplicationRecord
   belongs_to :owner, class_name: "User", inverse_of: :owned_channels
   has_many :channel_memberships, inverse_of: :channel
 
+  scope :directory_order, -> { order(created_at: :desc, id: :asc) }
+  scope :before_cursor, ->(time, id) { where("created_at <= ? AND (created_at < ? OR id > ?)", time, time, id) }
+
   attr_readonly :slug, :owner_id, :created_at
   normalizes :name, :description, with: ->(value) { value.strip }
 

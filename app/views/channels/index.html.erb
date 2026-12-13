@@ -30,5 +30,8 @@
         </li>
       <% end %>
     </ul>
+    <% if @next_listing_cursor %>
+      <%= link_to t("public_navigation.more"), channels_path(after: @next_listing_cursor), class: "auth-button auth-outline", rel: "next" %>
+    <% end %>
   <% end %>
 </section>

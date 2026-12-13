@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_070000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_223500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -30,6 +30,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_070000) do
     t.string "slug", limit: 48, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["created_at", "id"], name: "index_channels_on_directory_order", order: { created_at: :desc }
     t.index ["owner_id", "created_at"], name: "index_channels_on_owner_id_and_created_at"
     t.index ["slug"], name: "index_channels_on_slug", unique: true
     t.check_constraint "char_length(slug::text) >= 3 AND slug::text ~ '^[a-z][a-z0-9]*(-[a-z0-9]+)*$'::text", name: "channels_slug_format"
@@ -80,7 +81,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_070000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["author_id", "attempt_id"], name: "index_publications_on_author_id_and_attempt_id", unique: true
+    t.index ["channel_id", "published_at", "id"], name: "index_publications_on_channel_feed_order", order: { published_at: :desc, id: :desc }
     t.index ["channel_id"], name: "index_publications_on_channel_id"
+    t.index ["published_at", "id"], name: "index_publications_on_feed_order", order: :desc
   end
 
   create_table "sessions", force: :cascade do |t|

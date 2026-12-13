@@ -1,6 +1,2 @@
-<% content_for :title, t("publications.unavailable") %>
-
-<section class="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-  <h1 class="text-2xl font-semibold sm:text-3xl"><%= t("publications.unavailable") %></h1>
-  <%= link_to t("access.back_home"), root_path, class: "auth-button auth-outline" %>
-</section>
+<%= render "shared/public_read_state", title: t("publications.unavailable"), retry_path:,
+  back_label: t("access.back_home"), back_path: root_path %>

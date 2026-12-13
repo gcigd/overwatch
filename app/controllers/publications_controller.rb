@@ -35,7 +35,11 @@ class PublicationsController < ApplicationController
 
   def show
     @publication = policy_scope(Publication).includes(:author, :channel).find_by(id: params[:id])
-    render :unavailable, status: :not_found unless @publication
+    render :unavailable, status: :not_found, locals: { retry_path: nil } unless @publication
+  rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::StatementInvalid => error
+    skip_policy_scope
+    report_public_read_failure(error)
+    render :unavailable, locals: { retry_path: publication_path(request.path_parameters.fetch(:id)) }
   end
 
   private

@@ -2,7 +2,6 @@ class ChannelsController < ApplicationController
   include LoadsPublicationFeed
 
   before_action :no_store
-  before_action :load_channel, only: %i[show join]
   after_action :verify_policy_scoped, only: :index
   after_action :verify_authorized, except: :index
 
@@ -12,22 +11,38 @@ class ChannelsController < ApplicationController
   end
 
   def index
-    @channels = policy_scope(Channel).select(:name, :description, :slug).order(created_at: :desc, id: :asc).load
+    directory = policy_scope(Channel).select(:id, :created_at, :name, :description, :slug).directory_order
+    @channels = paginate_public_listing(directory, purpose: "channel_directory", timestamp: :created_at)
+  rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::StatementInvalid => error
+    skip_policy_scope
+    report_public_read_failure(error)
+    render :unavailable, locals: { title: t("channels.directory_unavailable"), retry_path: channels_path(after: @listing_cursor) }
   end
 
   def show
+    load_channel
     authorize @channel
     @member = current_user && @channel.channel_memberships.exists?(user: current_user)
-    load_publication_feed(Publication.where(channel: @channel))
+    load_publication_feed(channel: @channel)
+  rescue ActiveRecord::RecordNotFound
+    skip_authorization
+    render :unavailable, status: :not_found, locals: { retry_path: nil }
+  rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::StatementInvalid => error
+    skip_authorization
+    report_public_read_failure(error)
+    render :unavailable, locals: { retry_path: channel_path(request.path_parameters.fetch(:slug)) }
   end
 
   def join
+    load_channel
     authorize @channel
     @channel.channel_memberships.create_or_find_by!(user: current_user)
     redirect_to channel_path(@channel.slug), status: :see_other
   rescue ActiveRecord::Deadlocked, ActiveRecord::LockWaitTimeout
+    raise unless @channel
+
     @join_error = true
-    load_publication_feed(Publication.where(channel: @channel))
+    load_publication_feed(channel: @channel)
     render :show, status: :service_unavailable
   end
 
@@ -56,7 +71,7 @@ class ChannelsController < ApplicationController
   private
 
   def load_channel
-    @channel = policy_scope(Channel).find_by!(slug: request.path_parameters.fetch(:slug))
+    @channel = policy_scope(Channel).includes(:owner).find_by!(slug: request.path_parameters.fetch(:slug))
   end
 
   def monthly_limit?

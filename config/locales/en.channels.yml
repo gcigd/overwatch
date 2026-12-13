@@ -2,6 +2,9 @@ en:
   channels:
     navigation: "Main navigation"
     title: "Channels"
+    back: "Back to channels"
+    unavailable: "Channel unavailable"
+    directory_unavailable: "Channels unavailable"
     directory_intro: "A space to document what happens in our community and preserve its context."
     empty: "No channels yet"
     empty_help: "Create a channel to get started."
