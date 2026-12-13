@@ -7,6 +7,7 @@ class User < ApplicationRecord
 
   has_many :legal_acceptances, dependent: :destroy
   has_many :sessions, dependent: :destroy
+  has_many :owned_channels, class_name: "Channel", foreign_key: :owner_id, inverse_of: :owner
 
   validates :email, :email_key, :age_confirmed_at, presence: true
   validates :username, format: { with: USERNAME_FORMAT }, exclusion: { in: RESERVED_USERNAMES }, uniqueness: true

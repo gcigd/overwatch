@@ -4,9 +4,17 @@
   <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl"><%= t("access.signed_in") %></h1>
   <p class="text-sm text-muted-foreground"><%= t("access.signed_in_help") %></p>
 
+  <% if flash[:channel_created] %>
+    <div class="rounded-lg border border-border bg-card px-5 py-4 text-sm" role="status">
+      <p class="font-semibold"><%= t("channels.created") %></p>
+      <p><%= t("channels.slug") %> <span class="font-mono break-all"><%= flash[:channel_created] %></span></p>
+    </div>
+  <% end %>
+
   <div class="auth-card">
     <p class="text-xl font-semibold break-all">@<%= current_user.username %></p>
     <div class="flex flex-wrap gap-3">
+      <%= link_to t("channels.create"), new_channel_path, class: "auth-button auth-primary" %>
       <%= button_to t("access.sign_out"), session_path, method: :delete, class: "auth-button auth-outline" %>
       <%= link_to t("access.back_home"), root_path, class: "auth-button auth-ghost" %>
     </div>
