@@ -25,6 +25,18 @@ RSpec.describe "Channel discovery and membership", type: :request do
     get channels_path
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("No channels yet")
+    expect(response.body).not_to include("Create channel", "Create a channel to get started.")
+  end
+
+  it "offers channel creation to a signed-in account" do
+    cookies[:overwatch_access] = session_cookie_for(reader)
+    get channels_path
+
+    expect(response).to have_http_status(:ok)
+    page = Nokogiri::HTML(response.body)
+    expect(page.at_css("main a[href='#{new_channel_path}']").text).to eq("Create channel")
+    expect(page.at_css("main").text).to include("Create a channel to get started.")
+    expect(response.headers["Cache-Control"]).to eq("no-store")
   end
 
   it "lists public names, descriptions and addresses, including the creation route's valid slugs" do
@@ -39,6 +51,7 @@ RSpec.describe "Channel discovery and membership", type: :request do
       expect(links.first.text.squish).to include("Second channel", "Newer <updates>")
       expect(links.first.at_css("updates")).to be_nil
       expect(response.body).not_to include(owner.email, owner.email_key, owner.username)
+      expect(page.at_css("main a[href='#{new_channel_path}']")).to be_nil
 
       [first, second].each do |record|
         get channel_path(record.slug)
