@@ -31,14 +31,14 @@
   <hr class="border-border">
   <nav aria-label="<%= t("legal.related_document") %>" class="space-y-6">
     <p class="text-sm text-muted-foreground"><%= t("legal.related_document") %></p>
-    <div class="flex flex-wrap gap-3">
+    <div class="flex flex-wrap gap-x-6">
       <% @documents.each_value do |other| %>
         <% next if other.key == @document.key %>
         <%= link_to legal_document_name(other), legal_document_path(other.key),
-          class: "inline-flex min-h-11 items-center rounded-md px-4 py-2 text-sm font-medium hover:bg-accent sm:min-h-9" %>
+          class: "inline-flex min-h-11 items-center text-sm underline underline-offset-4 sm:min-h-9" %>
       <% end %>
       <%= link_to t("legal.back_home"), root_path,
-        class: "inline-flex min-h-11 items-center rounded-md px-4 py-2 text-sm font-medium hover:bg-accent sm:min-h-9" %>
+        class: "inline-flex min-h-11 items-center text-sm underline underline-offset-4 sm:min-h-9" %>
     </div>
   </nav>
 </article>
