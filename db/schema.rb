@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_060000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_070000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -69,6 +69,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_060000) do
     t.check_constraint "document::text = ANY (ARRAY['terms'::character varying, 'privacy'::character varying]::text[])", name: "legal_acceptances_document"
   end
 
+  create_table "publications", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.bigint "author_id", null: false
+    t.bigint "channel_id", null: false
+    t.uuid "attempt_id", null: false
+    t.string "content_digest", limit: 64, null: false
+    t.text "title", null: false
+    t.text "description", null: false
+    t.datetime "published_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_id", "attempt_id"], name: "index_publications_on_author_id_and_attempt_id", unique: true
+    t.index ["channel_id"], name: "index_publications_on_channel_id"
+  end
+
   create_table "sessions", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "token_key", null: false
@@ -95,5 +109,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_060000) do
   add_foreign_key "channel_memberships", "users"
   add_foreign_key "channels", "users", column: "owner_id"
   add_foreign_key "legal_acceptances", "users"
+  add_foreign_key "publications", "channels"
+  add_foreign_key "publications", "users", column: "author_id"
   add_foreign_key "sessions", "users"
 end

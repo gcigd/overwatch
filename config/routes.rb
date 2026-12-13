@@ -21,6 +21,8 @@ Rails.application.routes.draw do
       resource :member, only: :show
       get "channels/create/new", to: "channels#new", as: :new_channel
       post "channels/create/new", to: "channels#create", as: :create_channel
+      get "events/create/new", to: "publications#new", as: :new_publication
+      post "events/create/new", to: "publications#create", as: :create_publication
     end
 
     resources :email_challenges, only: :create do
@@ -29,6 +31,7 @@ Rails.application.routes.draw do
   end
 
   scope "en" do
+    resources :publications, path: "events", only: :show, format: false
     resources :channels, only: %i[index show], param: :slug, format: false do
       post :join, on: :member if Rails.env.local?
     end

@@ -7,6 +7,9 @@ class User < ApplicationRecord
 
   has_many :legal_acceptances, dependent: :destroy
   has_many :sessions, dependent: :destroy
+  has_many :channel_memberships
+  has_many :channels, through: :channel_memberships
+  has_many :publications, foreign_key: :author_id, inverse_of: :author
   has_many :owned_channels, class_name: "Channel", foreign_key: :owner_id, inverse_of: :owner
 
   validates :email, :email_key, :age_confirmed_at, presence: true

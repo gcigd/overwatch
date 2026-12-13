@@ -1,0 +1,22 @@
+<% content_for :title, @publication.title %>
+
+<article class="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+  <%= link_to root_path, class: "auth-button auth-ghost gap-2" do %>
+    <span aria-hidden="true">←</span>
+    <%= t("access.back_home") %>
+  <% end %>
+
+  <div class="auth-card space-y-5 px-5 [overflow-wrap:anywhere] sm:px-6">
+    <div class="space-y-0.5">
+      <p class="text-sm font-medium">@<%= @publication.author.username %></p>
+      <p class="text-xs leading-5 text-muted-foreground">
+        <%= link_to @publication.channel.name, channel_path(@publication.channel.slug), class: "underline underline-offset-4" %>
+        · <%= time_tag @publication.published_at, t("publications.published_at", date: l(@publication.published_at.utc, format: :long)) %>
+      </p>
+    </div>
+    <div class="space-y-2">
+      <h1 class="text-2xl font-semibold sm:text-3xl"><%= @publication.title %></h1>
+      <p class="whitespace-pre-wrap"><%= @publication.description %></p>
+    </div>
+  </div>
+</article>
