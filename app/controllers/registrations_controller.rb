@@ -46,7 +46,7 @@ class RegistrationsController < ApplicationController
   end
 
   def restart_access
-    reset_session
+    reset_access_session
     flash[:access_error] = "start_again"
     redirect_to access_path, status: :see_other
   end

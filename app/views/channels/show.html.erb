@@ -1,0 +1,40 @@
+<% content_for :title, @channel.name %>
+
+<section class="mx-auto max-w-3xl space-y-6 px-4 py-8 [overflow-wrap:anywhere] sm:px-6 sm:py-10">
+  <%= link_to channels_path, class: "auth-button auth-ghost gap-2" do %>
+    <span aria-hidden="true">←</span>
+    <%= t("channels.title") %>
+  <% end %>
+
+  <div class="auth-card">
+    <h1 class="text-2xl font-semibold sm:text-3xl"><%= @channel.name %></h1>
+    <p class="text-xs leading-5 text-muted-foreground">/<%= @channel.slug %></p>
+    <p class="whitespace-pre-wrap"><%= @channel.description %></p>
+    <p class="text-sm text-muted-foreground"><%= t("channels.owner") %>: @<%= @channel.owner.username %></p>
+    <% if @member %>
+      <p class="inline-block rounded-md bg-accent px-2 py-1 text-xs font-medium" role="status"><%= t("channels.member") %></p>
+    <% elsif policy(@channel).join? %>
+      <% content_for :head do %>
+        <%= javascript_importmap_tags %>
+      <% end %>
+      <%= form_with url: join_channel_path(@channel.slug), class: "space-y-4",
+        data: { controller: "channel-form", action: "submit->channel-form#submit pageshow@window->channel-form#restore",
+          channel_form_pending_label_value: t("channels.joining") } do |form| %>
+        <% if @join_error %>
+          <p class="auth-error" role="alert" tabindex="-1" autofocus><%= t("channels.join_error") %></p>
+        <% end %>
+        <%= form.submit t("channels.join"), class: "auth-button auth-primary disabled:cursor-not-allowed disabled:opacity-50",
+          data: { channel_form_target: "submit" } %>
+      <% end %>
+    <% elsif Rails.env.local? %>
+      <%= link_to t("channels.access_to_join"), access_path(channel: @channel.slug), class: "auth-button auth-primary" %>
+    <% end %>
+  </div>
+
+  <section class="space-y-6" aria-labelledby="channel-publications-title">
+    <h2 id="channel-publications-title" class="text-xl font-semibold"><%= t("channels.publications") %></h2>
+    <div class="auth-card text-center">
+      <p class="text-xl font-semibold"><%= t("channels.publications_empty") %></p>
+    </div>
+  </section>
+</section>

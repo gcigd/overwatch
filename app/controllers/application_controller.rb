@@ -23,11 +23,23 @@ class ApplicationController < ActionController::Base
   end
 
   def start_session(token)
+    destination = access_destination
     reset_session
     cookies.encrypted[:overwatch_access] = {
       value: token, expires: Session::LIFETIME.from_now, httponly: true,
       same_site: :lax, secure: request.ssl?
     }
-    redirect_to member_path, status: :see_other
+    redirect_to destination, status: :see_other
+  end
+
+  def access_destination
+    slug = session.delete(:return_to_channel)
+    slug ? channel_path(slug) : member_path
+  end
+
+  def reset_access_session
+    slug = session[:return_to_channel]
+    reset_session
+    session[:return_to_channel] = slug if slug
   end
 end

@@ -1,9 +1,30 @@
 class ChannelsController < ApplicationController
   before_action :no_store
-  after_action :verify_authorized
+  before_action :load_channel, only: %i[show join]
+  after_action :verify_policy_scoped, only: :index
+  after_action :verify_authorized, except: :index
 
   rescue_from Pundit::NotAuthorizedError do
-    redirect_to access_path, status: :see_other
+    destination = action_name == "join" ? access_path(channel: @channel.slug) : access_path
+    redirect_to destination, status: :see_other
+  end
+
+  def index
+    @channels = policy_scope(Channel).select(:name, :description, :slug).order(created_at: :desc, id: :asc).load
+  end
+
+  def show
+    authorize @channel
+    @member = current_user && @channel.channel_memberships.exists?(user: current_user)
+  end
+
+  def join
+    authorize @channel
+    @channel.channel_memberships.create_or_find_by!(user: current_user)
+    redirect_to channel_path(@channel.slug), status: :see_other
+  rescue ActiveRecord::Deadlocked, ActiveRecord::LockWaitTimeout
+    @join_error = true
+    render :show, status: :service_unavailable
   end
 
   def new
@@ -29,6 +50,10 @@ class ChannelsController < ApplicationController
   end
 
   private
+
+  def load_channel
+    @channel = policy_scope(Channel).find_by!(slug: request.path_parameters.fetch(:slug))
+  end
 
   def monthly_limit?
     @channel.errors.of_kind?(:base, :monthly_limit)

@@ -28,6 +28,12 @@ Rails.application.routes.draw do
     end
   end
 
+  scope "en" do
+    resources :channels, only: %i[index show], param: :slug, format: false do
+      post :join, on: :member if Rails.env.local?
+    end
+  end
+
   get "en/legal/:document", to: "legal_documents#show", as: :legal_document, format: false
 
   root "home#show"

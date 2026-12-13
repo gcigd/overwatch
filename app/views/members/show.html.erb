@@ -7,7 +7,8 @@
   <% if flash[:channel_created] %>
     <div class="rounded-lg border border-border bg-card px-5 py-4 text-sm" role="status">
       <p class="font-semibold"><%= t("channels.created") %></p>
-      <p><%= t("channels.slug") %> <span class="font-mono break-all"><%= flash[:channel_created] %></span></p>
+      <p><%= t("channels.slug") %> <%= link_to flash[:channel_created], channel_path(flash[:channel_created]),
+        class: "font-mono break-all underline underline-offset-4" %></p>
     </div>
   <% end %>
 
