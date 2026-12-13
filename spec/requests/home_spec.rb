@@ -7,8 +7,9 @@ RSpec.describe "Home", type: :request do
     expect(response).to have_http_status(:ok)
     page = Nokogiri::HTML(response.body)
     expect(page.at_css("h1").text).to eq("Hello, world!")
-    expect(page.css("footer nav a").map { |link| link["href"] }).to eq(
-      [ legal_document_path("terms"), legal_document_path("privacy") ]
+    expect(page.css("footer nav a").map { |link| [ link.text, link["href"] ] }).to eq(
+      [ [ "Terms of Use", legal_document_path("terms") ],
+        [ "Privacy Notice", legal_document_path("privacy") ] ]
     )
   end
 

@@ -2,6 +2,9 @@ en:
   legal:
     skip: "Skip to content"
     navigation: "Legal documents"
+    footer_links:
+      terms: "Terms of Use"
+      privacy: "Privacy Notice"
     related_document: "Related document"
     back_home: "Back to home"
     review_notice: "Test document for local development with synthetic details. Not approved for production or as definitive legal text."
