@@ -1,3 +1,10 @@
-<div class="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
-  <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Hello, world!</h1>
-</div>
+<% if @publications.present? %>
+  <% content_for :head do %>
+    <%= javascript_importmap_tags %>
+  <% end %>
+<% end %>
+
+<section class="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+  <h1 class="sr-only"><%= t("publications.feed.title") %></h1>
+  <%= render "publications/feed", publications: @publications, retry_path: root_path, heading: :h2 %>
+</section>

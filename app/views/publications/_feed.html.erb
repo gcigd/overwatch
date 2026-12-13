@@ -1,0 +1,21 @@
+<% if publications.nil? %>
+  <div class="auth-card">
+    <div class="auth-error space-y-1" role="alert">
+      <p class="font-semibold"><%= t("publications.feed.error_title") %></p>
+      <p><%= t("publications.feed.unavailable") %></p>
+    </div>
+    <%= link_to t("publications.feed.retry"), retry_path, class: "auth-button auth-outline" %>
+  </div>
+<% elsif publications.empty? %>
+  <div class="auth-card text-center">
+    <div class="space-y-3 p-6">
+      <%= content_tag heading, t("publications.feed.empty"), class: "text-xl font-semibold" %>
+      <p class="text-sm text-muted-foreground"><%= t("publications.feed.empty_help") %></p>
+    </div>
+    <%= link_to t("channels.title"), channels_path, class: "auth-button auth-outline" %>
+  </div>
+<% else %>
+  <ol class="space-y-6" role="list">
+    <%= render partial: "publications/feed_card", collection: publications, as: :publication, locals: { heading: } %>
+  </ol>
+<% end %>
