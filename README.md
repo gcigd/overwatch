@@ -16,11 +16,13 @@ With Docker running, run this command from the project root.
 docker-compose up
 ```
 
-Compose builds the Rails image on the first run and waits for PostgreSQL to accept connections. Rails prepares the databases and serves the application at [http://localhost:3000](http://localhost:3000).
+Compose builds the Rails image on the first run and waits for PostgreSQL and Mailpit to be ready. Rails prepares the databases and serves the application at [http://localhost:3000](http://localhost:3000).
+
+Use a synthetic email address to request a code on the [sign-in page](http://localhost:3000/en/access). Open the [Mailpit inbox](http://localhost:8025) to read it.
 
 To try code reloading, edit `app/controllers/home_controller.rb` and refresh the page. The source code is mounted in the container, and Rails detects changes on the next request.
 
-Press `Ctrl+C` to stop the services. PostgreSQL data persists in the `postgres_data` volume.
+Press `Ctrl+C` to stop the services. PostgreSQL data persists in the `postgres_data` volume and captured mail persists in `mailpit_data`.
 
 ## Run development commands
 

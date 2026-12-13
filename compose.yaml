@@ -15,14 +15,26 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
 
+  mailpit:
+    image: axllent/mailpit:v1.35.0
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    ports:
+      - "127.0.0.1:8025:8025"
+    volumes:
+      - mailpit_data:/data
+
   web:
     build: .
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_healthy
     environment:
       <<: *postgres_environment
       POSTGRES_HOST: db
+      SMTP_HOST: mailpit
     command:
       - sh
       - -ec
@@ -38,3 +50,4 @@ services:
 
 volumes:
   postgres_data:
+  mailpit_data:
