@@ -1,0 +1,28 @@
+en:
+  channels:
+    create: "Create channel"
+    creating: "Creating…"
+    quota_help: "You can create up to two channels per calendar month (UTC). You become owner and member."
+    quota_title: "Monthly limit reached"
+    name: "Name"
+    slug: "Permanent address"
+    slug_help: "3–48 lowercase letters, numbers and single hyphens. Start with a letter. This address cannot change."
+    description: "Description"
+    cancel: "Cancel"
+    created: "Channel created."
+  activerecord:
+    errors:
+      models:
+        channel:
+          attributes:
+            base:
+              monthly_limit: "You have reached the limit of two channels this month (UTC)."
+              creation_failed: "We could not create the channel. Your fields are preserved. Try again."
+            name:
+              blank: "Enter a name."
+              invalid: "Enter a valid name."
+            description:
+              blank: "Enter a description."
+              invalid: "Enter a valid description."
+            slug:
+              taken: "This address is already used. Choose another; your fields are preserved."

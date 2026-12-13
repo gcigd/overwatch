@@ -10,9 +10,30 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_030000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_060000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "channel_memberships", force: :cascade do |t|
+    t.bigint "channel_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["channel_id", "user_id"], name: "index_channel_memberships_on_channel_id_and_user_id", unique: true
+    t.index ["user_id"], name: "index_channel_memberships_on_user_id"
+  end
+
+  create_table "channels", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.text "name", null: false
+    t.text "description", null: false
+    t.string "slug", limit: 48, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id", "created_at"], name: "index_channels_on_owner_id_and_created_at"
+    t.index ["slug"], name: "index_channels_on_slug", unique: true
+    t.check_constraint "char_length(slug::text) >= 3 AND slug::text ~ '^[a-z][a-z0-9]*(-[a-z0-9]+)*$'::text", name: "channels_slug_format"
+  end
 
   create_table "email_challenge_limits", force: :cascade do |t|
     t.string "operation", null: false
@@ -70,6 +91,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_030000) do
     t.check_constraint "username::text ~ '^[a-z][a-z0-9_]{2,23}$'::text", name: "users_username_format"
   end
 
+  add_foreign_key "channel_memberships", "channels"
+  add_foreign_key "channel_memberships", "users"
+  add_foreign_key "channels", "users", column: "owner_id"
   add_foreign_key "legal_acceptances", "users"
   add_foreign_key "sessions", "users"
 end

@@ -19,6 +19,8 @@ Rails.application.routes.draw do
       resource :onboarding, only: :create, controller: "registrations"
       get "onboarding", to: "registrations#new"
       resource :member, only: :show
+      get "channels/create/new", to: "channels#new", as: :new_channel
+      post "channels/create/new", to: "channels#create", as: :create_channel
     end
 
     resources :email_challenges, only: :create do
