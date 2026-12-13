@@ -30,13 +30,12 @@ class PublicationsController < ApplicationController
       end
     end
   rescue ActiveRecord::Deadlocked, ActiveRecord::LockWaitTimeout
+    return render_unavailable_composer unless @publication
+
     @publication.errors.add(:base, :temporarily_unavailable)
     render_composer(status: :service_unavailable)
   rescue ActiveRecord::ConnectionNotEstablished
-    raise unless @publication
-
-    @publication.errors.add(:base, :temporarily_unavailable)
-    render :new, status: :service_unavailable
+    render_unavailable_composer
   end
 
   def show
@@ -53,8 +52,8 @@ class PublicationsController < ApplicationController
   def submitted_publication
     slug = params[:origin_channel]
     @origin_channel = slug if Channel.valid_slug?(slug)
-    attributes = params.expect(publication: [:title, :description, :channel_id, :attempt_id])
-    Publication.new(attributes.merge(author: current_user))
+    @submitted_publication_fields = params.expect(publication: [:title, :description, :channel_id, :attempt_id])
+    Publication.new(@submitted_publication_fields.merge(author: current_user))
   end
 
   def recover_composer(error)
@@ -69,6 +68,15 @@ class PublicationsController < ApplicationController
       @session_required = true
       render_composer(status: :unauthorized)
     end
+  rescue ActiveRecord::ConnectionNotEstablished
+    render_unavailable_composer
+  end
+
+  def render_unavailable_composer
+    @current_session = nil
+    @publication = nil
+    skip_authorization
+    render :new, status: :service_unavailable
   end
 
   def publish

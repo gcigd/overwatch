@@ -52,9 +52,10 @@ class ChannelsController < ApplicationController
   end
 
   def create
+    @submitted_channel_fields = params.expect(channel: [:name, :slug, :description])
     @channel = Channel.new(owner: current_user)
     authorize @channel
-    @channel.assign_attributes(params.expect(channel: [:name, :slug, :description]))
+    @channel.assign_attributes(@submitted_channel_fields)
 
     if @channel.save
       redirect_to channel_path(@channel.slug), status: :see_other, flash: { channel_created: @channel.slug }
@@ -68,10 +69,15 @@ class ChannelsController < ApplicationController
 
     @channel.errors.add(:slug, :taken)
     render :new, status: :conflict
-  rescue ActiveRecord::Deadlocked, ActiveRecord::LockWaitTimeout, ActiveRecord::ConnectionNotEstablished
-    raise unless @channel
-
-    @channel.errors.add(:base, :creation_failed)
+  rescue ActiveRecord::Deadlocked, ActiveRecord::LockWaitTimeout
+    @channel&.errors&.add(:base, :creation_failed)
+    @current_session = nil unless @channel
+    skip_authorization unless @channel
+    render :new, status: :service_unavailable
+  rescue ActiveRecord::ConnectionNotEstablished
+    @current_session = nil
+    @channel = nil
+    skip_authorization
     render :new, status: :service_unavailable
   end
 
@@ -82,7 +88,7 @@ class ChannelsController < ApplicationController
   end
 
   def monthly_limit?
-    @channel.errors.of_kind?(:base, :monthly_limit)
+    @channel&.errors&.of_kind?(:base, :monthly_limit)
   end
   helper_method :monthly_limit?
 end
