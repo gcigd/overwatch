@@ -74,7 +74,7 @@ class ChannelsController < ApplicationController
     @current_session = nil unless @channel
     skip_authorization unless @channel
     render :new, status: :service_unavailable
-  rescue ActiveRecord::ConnectionNotEstablished
+  rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed
     @current_session = nil
     @channel = nil
     skip_authorization

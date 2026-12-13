@@ -34,7 +34,7 @@ class PublicationsController < ApplicationController
 
     @publication.errors.add(:base, :temporarily_unavailable)
     render_composer(status: :service_unavailable)
-  rescue ActiveRecord::ConnectionNotEstablished
+  rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed
     render_unavailable_composer
   end
 
@@ -68,7 +68,7 @@ class PublicationsController < ApplicationController
       @session_required = true
       render_composer(status: :unauthorized)
     end
-  rescue ActiveRecord::ConnectionNotEstablished
+  rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed
     render_unavailable_composer
   end
 
@@ -125,5 +125,9 @@ class PublicationsController < ApplicationController
     @channels = current_user ? member_channels.to_a : []
     @publication.channel = @channels.first if @publication.channel_id.nil? && @channels.one? && status == :ok
     render :new, status:
+  rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed
+    raise unless @submitted_publication_fields
+
+    render_unavailable_composer
   end
 end

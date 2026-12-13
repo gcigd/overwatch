@@ -109,21 +109,23 @@ RSpec.describe "Channel creation", type: :request do
     expect(author.owned_channels.count).to eq(2)
   end
 
-  it "renders the retry form when the database is unavailable before the account can be read" do
-    register
-    allow(Session).to receive(:resume).and_raise(ActiveRecord::ConnectionNotEstablished)
+  [ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed].each do |connection_error|
+    it "renders the retry form after #{connection_error.name.demodulize} during account lookup" do
+      register
+      allow(Session).to receive(:resume).and_raise(connection_error)
 
-    expect { post create_channel_path, params: { channel: fields } }.not_to change(Channel, :count)
-    expect(response).to have_http_status(:service_unavailable)
-    expect(response.headers["Cache-Control"]).to eq("no-store")
-    page = Nokogiri::HTML5(response.body)
-    expect(page.at_css("main [role=alert]").text).to include("Your fields are preserved")
-    expect(page.at_css("input[name='channel[name]']")["value"]).to eq(fields[:name])
-    expect(page.at_css("input[name='channel[slug]']")["value"]).to eq(fields[:slug])
-    expect(page.at_css("textarea[name='channel[description]']").text).to eq(fields[:description])
+      expect { post create_channel_path, params: { channel: fields } }.not_to change(Channel, :count)
+      expect(response).to have_http_status(:service_unavailable)
+      expect(response.headers["Cache-Control"]).to eq("no-store")
+      page = Nokogiri::HTML5(response.body)
+      expect(page.at_css("main [role=alert]").text).to include("Your fields are preserved")
+      expect(page.at_css("input[name='channel[name]']")["value"]).to eq(fields[:name])
+      expect(page.at_css("input[name='channel[slug]']")["value"]).to eq(fields[:slug])
+      expect(page.at_css("textarea[name='channel[description]']").text).to eq(fields[:description])
 
-    allow(Session).to receive(:resume).and_call_original
-    expect { post create_channel_path, params: { channel: fields } }.to change(Channel, :count).by(1)
-    expect(response).to redirect_to(channel_path("river-watch"))
+      allow(Session).to receive(:resume).and_call_original
+      expect { post create_channel_path, params: { channel: fields } }.to change(Channel, :count).by(1)
+      expect(response).to redirect_to(channel_path("river-watch"))
+    end
   end
 end

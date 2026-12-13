@@ -70,22 +70,24 @@ RSpec.describe "Text publications", type: :request do
     expect(response).to have_http_status(:unauthorized)
   end
 
-  it "preserves the composition if the account lookup loses its database connection" do
-    cookies[:overwatch_access] = session_cookie_for(author)
-    allow(Session).to receive(:resume).and_raise(ActiveRecord::ConnectionNotEstablished)
+  [ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed].each do |connection_error|
+    it "preserves the composition after #{connection_error.name.demodulize} during account lookup" do
+      cookies[:overwatch_access] = session_cookie_for(author)
+      allow(Session).to receive(:resume).and_raise(connection_error)
 
-    expect { submit(attributes, origin_channel: channel.slug) }.not_to change(Publication, :count)
-    expect(response).to have_http_status(:service_unavailable)
-    expect(response.headers["Cache-Control"]).to eq("no-store")
-    expect(page.at_css("input[name='publication[title]']")["value"]).to eq(attributes[:title])
-    expect(page.at_css("input[name='publication[channel_id]']")["value"]).to eq(channel.id.to_s)
-    expect(page.at_css("input[name='publication[attempt_id]']")["value"]).to eq(attempt_id)
-    expect(page.at_css("textarea").text).to eq(attributes[:description])
-    expect(cancel_path).to eq(channel_path(channel.slug))
+      expect { submit(attributes, origin_channel: channel.slug) }.not_to change(Publication, :count)
+      expect(response).to have_http_status(:service_unavailable)
+      expect(response.headers["Cache-Control"]).to eq("no-store")
+      expect(page.at_css("input[name='publication[title]']")["value"]).to eq(attributes[:title])
+      expect(page.at_css("input[name='publication[channel_id]']")["value"]).to eq(channel.id.to_s)
+      expect(page.at_css("input[name='publication[attempt_id]']")["value"]).to eq(attempt_id)
+      expect(page.at_css("textarea").text).to eq(attributes[:description])
+      expect(cancel_path).to eq(channel_path(channel.slug))
 
-    allow(Session).to receive(:resume).and_call_original
-    expect { submit(attributes, origin_channel: channel.slug) }.to change(Publication, :count).by(1)
-    expect(response).to redirect_to(publication_path(Publication.sole))
+      allow(Session).to receive(:resume).and_call_original
+      expect { submit(attributes, origin_channel: channel.slug) }.to change(Publication, :count).by(1)
+      expect(response).to redirect_to(publication_path(Publication.sole))
+    end
   end
 
   context "with browser forgery protection enabled" do
@@ -168,19 +170,21 @@ RSpec.describe "Text publications", type: :request do
       expect(response.body).not_to include(attributes[:title])
     end
 
-    it "preserves a same-origin draft with a stale form token while the session store is unavailable" do
-      cookies[:overwatch_access] = session_cookie_for(author)
-      allow(Session).to receive(:resume).and_raise(ActiveRecord::ConnectionNotEstablished)
+    [ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed].each do |connection_error|
+      it "preserves a same-origin draft after #{connection_error.name.demodulize} with a stale form token" do
+        cookies[:overwatch_access] = session_cookie_for(author)
+        allow(Session).to receive(:resume).and_raise(connection_error)
 
-      expect do
-        post create_publication_path, params: { publication: attributes, origin_channel: channel.slug }, headers: same_origin
-      end.not_to change(Publication, :count)
-      expect(response).to have_http_status(:service_unavailable)
-      expect(response.headers["Cache-Control"]).to eq("no-store")
-      expect(page.at_css("textarea").text).to eq(attributes[:description])
-      expect(page.at_css("input[name='publication[attempt_id]']")["value"]).to eq(attempt_id)
-      expect(form_token).to be_present
-      expect(cancel_path).to eq(channel_path(channel.slug))
+        expect do
+          post create_publication_path, params: { publication: attributes, origin_channel: channel.slug }, headers: same_origin
+        end.not_to change(Publication, :count)
+        expect(response).to have_http_status(:service_unavailable)
+        expect(response.headers["Cache-Control"]).to eq("no-store")
+        expect(page.at_css("textarea").text).to eq(attributes[:description])
+        expect(page.at_css("input[name='publication[attempt_id]']")["value"]).to eq(attempt_id)
+        expect(form_token).to be_present
+        expect(cancel_path).to eq(channel_path(channel.slug))
+      end
     end
   end
 
