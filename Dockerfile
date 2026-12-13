@@ -8,3 +8,4 @@ WORKDIR /app
 COPY Gemfile Gemfile.lock ./
 RUN bundle install
 COPY . .
+RUN bin/rails tailwindcss:build

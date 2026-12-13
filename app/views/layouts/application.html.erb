@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="<%= I18n.default_locale %>">
   <head>
     <title><%= content_for(:title) || "Overwatch" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -18,11 +18,30 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icon.png">
 
-    <%# Includes all stylesheet files in app/assets/stylesheets %>
-    <%= stylesheet_link_tag :app %>
+    <%= stylesheet_link_tag "tailwind", "application" %>
   </head>
 
-  <body>
-    <%= yield %>
+  <body class="flex min-h-svh flex-col">
+    <a href="#main-content" class="skip-link"><%= t("legal.skip") %></a>
+    <header class="sticky top-0 z-10 border-b border-border bg-background">
+      <div class="mx-auto flex h-16 max-w-7xl items-center px-4 sm:px-6">
+        <%= link_to "Lumetral", root_path, class: "inline-flex min-h-11 items-center font-semibold" %>
+      </div>
+    </header>
+    <main id="main-content" class="flex-1" tabindex="-1">
+      <%= yield %>
+    </main>
+    <% if @documents %>
+      <footer class="border-t border-border bg-background">
+        <div class="mx-auto max-w-7xl px-4 py-4 sm:px-6">
+          <nav aria-label="<%= t("legal.navigation") %>" class="flex flex-col items-start gap-x-6 sm:flex-row">
+            <% @documents.each_value do |document| %>
+              <%= link_to document.title, legal_document_path(document.key),
+                class: "inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground" %>
+            <% end %>
+          </nav>
+        </div>
+      </footer>
+    <% end %>
   </body>
 </html>
