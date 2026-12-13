@@ -19,14 +19,14 @@
         <div class="flex flex-wrap gap-3">
           <% %w[yes no].each do |answer| %>
             <label class="flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm sm:min-h-9">
-              <%= form.radio_button :age_confirmation, answer, required: true, class: "size-4 accent-foreground",
+              <%= form.radio_button :age_confirmation, answer, id: "age-#{answer}", required: true, class: "size-4 accent-foreground",
                 aria: { describedby: ("age-not-eligible" if answer == "no") } %>
               <%= t("access.age_#{answer}") %>
             </label>
           <% end %>
         </div>
         <div role="status">
-          <p id="age-not-eligible" class="hidden text-sm text-muted-foreground group-has-[#age_confirmation_no:checked]/age:block">
+          <p id="age-not-eligible" class="hidden text-sm text-muted-foreground group-has-[#age-no:checked]/age:block">
             <%= t("access.age_not_eligible") %>
             <%= link_to t("access.back_home"), root_path, class: "font-medium underline" %>
           </p>
@@ -65,7 +65,7 @@
         </ul>
       </fieldset>
 
-      <%= form.submit t("access.complete"), class: "auth-button auth-primary w-full group-has-[#age_confirmation_no:checked]/onboarding:hidden" %>
+      <%= form.submit t("access.complete"), class: "auth-button auth-primary w-full group-has-[#age-no:checked]/onboarding:hidden" %>
     <% end %>
   </div>
 </section>
