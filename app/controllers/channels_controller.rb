@@ -57,7 +57,9 @@ class ChannelsController < ApplicationController
     @channel.assign_attributes(params.expect(channel: [:name, :slug, :description]))
 
     if @channel.save
-      redirect_to member_path, status: :see_other, flash: { channel_created: @channel.slug }
+      redirect_to channel_path(@channel.slug), status: :see_other, flash: { channel_created: @channel.slug }
+    elsif @channel.errors.of_kind?(:base, :creation_failed)
+      render :new, status: :service_unavailable
     else
       render :new, status: monthly_limit? ? :too_many_requests : :unprocessable_content
     end
@@ -66,6 +68,11 @@ class ChannelsController < ApplicationController
 
     @channel.errors.add(:slug, :taken)
     render :new, status: :conflict
+  rescue ActiveRecord::Deadlocked, ActiveRecord::LockWaitTimeout, ActiveRecord::ConnectionNotEstablished
+    raise unless @channel
+
+    @channel.errors.add(:base, :creation_failed)
+    render :new, status: :service_unavailable
   end
 
   private

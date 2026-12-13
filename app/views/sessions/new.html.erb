@@ -1,5 +1,12 @@
 <% title = t(@code_step ? "access.code_title" : "access.title") %>
 <% content_for :title, title %>
+<% resend_wait = ((@resend_available_at - Time.current) * 1000).ceil if @resend_available_at %>
+<% waiting_to_resend = resend_wait&.positive? %>
+<% if waiting_to_resend %>
+  <% content_for :head do %>
+    <%= javascript_importmap_tags %>
+  <% end %>
+<% end %>
 
 <section class="mx-auto grid max-w-5xl items-center gap-16 px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_28rem]">
   <aside class="hidden space-y-6 lg:block">
@@ -32,12 +39,28 @@
         </div>
         <%= form.submit t("access.verify"), class: "auth-button auth-primary w-full" %>
       <% end %>
-      <div class="space-y-3">
-        <%= button_to t("access.resend"), resend_access_path,
-          class: "auth-button auth-outline", aria: { describedby: "resend-help" } %>
+      <%= tag.div class: "space-y-3", data: ({
+        controller: "resend-code", resend_code_wait_value: resend_wait, resend_code_ready_value: t("access.resend_ready")
+      } if waiting_to_resend) do %>
+        <p id="resend-status" class="<%= class_names("text-sm text-muted-foreground",
+          "rounded-md border border-border bg-card px-4 py-3" => waiting_to_resend) %>"
+          role="status" data-resend-code-target="status">
+          <% if waiting_to_resend %>
+            <%= t("access.resend_wait", time: @resend_available_at.utc.strftime("%H:%M:%S")) %>
+          <% elsif @resend_available_at %>
+            <%= t("access.resend_ready") %>
+          <% else %>
+            <%= t("access.resend_restart") %>
+          <% end %>
+        </p>
+        <% if @resend_available_at %>
+          <%= button_to t("access.resend"), resend_access_path,
+            class: "auth-button auth-outline disabled:cursor-not-allowed disabled:opacity-50",
+            aria: { describedby: "resend-status resend-help" }, data: { resend_code_target: "button" } %>
+        <% end %>
         <p id="resend-help" class="text-xs leading-5 text-muted-foreground"><%= t("access.resend_help") %></p>
         <%= link_to t("access.change_email"), access_path(restart: "yes"), class: "auth-button auth-ghost" %>
-      </div>
+      <% end %>
     <% else %>
       <%= form_with url: access_path, class: "space-y-6" do |form| %>
         <div class="space-y-2">

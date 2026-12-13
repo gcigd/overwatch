@@ -30,6 +30,10 @@ RSpec.describe "Text publications", type: :request do
     page.at_css("input[name=confirmation_token]")["value"]
   end
 
+  def cancel_path
+    page.css("main a").find { |link| link.text == "Cancel" }["href"]
+  end
+
   it "offers the composer from a member's channel and only lists the account's memberships" do
     unjoined = Channel.create!(owner: outsider, name: "Unjoined channel", description: "Other updates", slug: "unjoined")
     channel
@@ -43,10 +47,12 @@ RSpec.describe "Text publications", type: :request do
     expect(response).to have_http_status(:ok)
     expect(page.css("input[name='publication[channel_id]']").map { |input| input["value"] }).to contain_exactly(channel.id.to_s, other_channel.id.to_s)
     expect(page.at_css("input[name='publication[channel_id]'][checked]")["value"]).to eq(channel.id.to_s)
+    expect(cancel_path).to eq(channel_path(channel.slug))
     expect(response.body).not_to include(unjoined.name)
     attempt = page.at_css("input[name='publication[attempt_id]']")["value"]
     get new_publication_path
     expect(page.at_css("input[name='publication[attempt_id]']")["value"]).not_to eq(attempt)
+    expect(cancel_path).to eq(root_path)
   end
 
   it "shows a useful empty state to accounts without a membership" do
@@ -97,22 +103,25 @@ RSpec.describe "Text publications", type: :request do
       writer = User.find_by!(username: "renewal_writer")
       channel.channel_memberships.create!(user: writer)
 
-      get new_publication_path
+      get new_publication_path(channel: channel.slug)
       original_token = form_token
+      origin = page.at_css("input[name=origin_channel]")["value"]
 
       travel 31.days do
         expect do
-          post create_publication_path, params: { publication: attributes, authenticity_token: original_token }, headers: same_origin
+          post create_publication_path, params: { publication: attributes, authenticity_token: original_token, origin_channel: origin }, headers: same_origin
         end.not_to change(Publication, :count)
         expect(response).to have_http_status(:unauthorized)
         expect(page.at_css("textarea").text).to eq(attributes[:description])
+        expect(cancel_path).to eq(channel_path(channel.slug))
+        expect(page.at_css("input[name=origin_channel]")["value"]).to eq(origin)
         expired_session_token = form_token
 
         enter_access_code(email)
         expect(response).to redirect_to(member_path)
 
         expect do
-          post create_publication_path, params: { publication: attributes, authenticity_token: expired_session_token }, headers: same_origin
+          post create_publication_path, params: { publication: attributes, authenticity_token: expired_session_token, origin_channel: origin }, headers: same_origin
         end.not_to change(Publication, :count)
         expect(response).to have_http_status(:unprocessable_content)
         expect(response.headers["Cache-Control"]).to eq("no-store")
@@ -120,6 +129,7 @@ RSpec.describe "Text publications", type: :request do
         expect(page.at_css("input[name='publication[title]']")["value"]).to eq(attributes[:title])
         expect(page.at_css("input[name='publication[attempt_id]']")["value"]).to eq(attempt_id)
         expect(page.at_css("textarea").text).to eq(attributes[:description])
+        expect(cancel_path).to eq(channel_path(channel.slug))
 
         expect do
           post create_publication_path, params: { publication: attributes, authenticity_token: form_token }, headers: same_origin
@@ -170,23 +180,28 @@ RSpec.describe "Text publications", type: :request do
     expect(response).to redirect_to(publication_path(Publication.sole))
   end
 
-  it "retains the text when a temporary save error rolls back and permits retry" do
-    cookies[:overwatch_access] = session_cookie_for(author)
-    blocked = false
-    allow_any_instance_of(Publication).to receive(:save!).and_wrap_original do |save|
-      if blocked
-        save.call
-      else
-        blocked = true
-        raise ActiveRecord::LockWaitTimeout
+  [ActiveRecord::LockWaitTimeout, ActiveRecord::ConnectionNotEstablished].each do |save_error|
+    it "preserves the draft and allows retry after #{save_error.name.demodulize}" do
+      cookies[:overwatch_access] = session_cookie_for(author)
+      failed = false
+      allow_any_instance_of(Publication).to receive(:save!).and_wrap_original do |save|
+        if failed
+          save.call
+        else
+          failed = true
+          raise save_error
+        end
       end
-    end
 
-    expect { submit(attributes) }.not_to change(Publication, :count)
-    expect(response).to have_http_status(:service_unavailable)
-    expect(page.at_css("[role=alert]").text).to include("Try again.")
-    expect(page.at_css("textarea").text).to eq(attributes[:description])
-    expect { submit(attributes) }.to change(Publication, :count).by(1)
+      expect { submit(attributes, origin_channel: channel.slug) }.not_to change(Publication, :count)
+      expect(response).to have_http_status(:service_unavailable)
+      expect(page.at_css("[role=alert]").text).to include("Try again.")
+      expect(response.body).not_to include("Join or create a channel before publishing.")
+      expect(page.at_css("textarea").text).to eq(attributes[:description])
+      expect(page.at_css("input[name='publication[channel_id]']")["value"]).to eq(channel.id.to_s)
+      expect(cancel_path).to eq(channel_path(channel.slug))
+      expect { submit(attributes) }.to change(Publication, :count).by(1)
+    end
   end
 
   it "replays the same attempt and rejects changed text or channel without overwriting" do
@@ -223,8 +238,9 @@ RSpec.describe "Text publications", type: :request do
     expect(page.at_css("textarea").text).to eq(sensitive[:description])
     first_token = confirmation_token
 
-    expect { submit(sensitive, confirmation_token: first_token) }.not_to change(Publication, :count)
-    expect(page.at_css("input[name=confirmed]")).to be_present
+    expect { submit(sensitive, confirmation_token: first_token, origin_channel: "https://outside.example") }.not_to change(Publication, :count)
+    expect(page.at_css("input[name=confirmed][required]:not([checked])")).to be_present
+    expect(cancel_path).to eq(root_path)
 
     edited = sensitive.merge(title: "Updated river level")
     expect { submit(edited, confirmed: "yes", confirmation_token: first_token) }.not_to change(Publication, :count)

@@ -51,7 +51,7 @@
     </div>
 
     <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
-      <%= link_to t("channels.cancel"), member_path, class: "auth-button auth-outline" %>
+      <%= link_to t("channels.cancel"), channels_path, class: "auth-button auth-outline" %>
       <%= form.submit t("channels.create"), disabled: monthly_limit?, data: { channel_form_target: "submit" }, class: "auth-button auth-primary disabled:cursor-not-allowed disabled:opacity-50" %>
     </div>
   <% end %>

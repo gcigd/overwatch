@@ -10,6 +10,7 @@ class PublicationsController < ApplicationController
     authorize Publication
     @publication = current_user.publications.build(attempt_id: SecureRandom.uuid)
     @publication.channel = member_channels.find_by(slug: params.permit(:channel)[:channel])
+    @origin_channel = @publication.channel&.slug
     render_composer
   end
 
@@ -31,6 +32,11 @@ class PublicationsController < ApplicationController
   rescue ActiveRecord::Deadlocked, ActiveRecord::LockWaitTimeout
     @publication.errors.add(:base, :temporarily_unavailable)
     render_composer(status: :service_unavailable)
+  rescue ActiveRecord::ConnectionNotEstablished
+    raise unless @publication
+
+    @publication.errors.add(:base, :temporarily_unavailable)
+    render :new, status: :service_unavailable
   end
 
   def show
@@ -45,6 +51,8 @@ class PublicationsController < ApplicationController
   private
 
   def submitted_publication
+    slug = params[:origin_channel]
+    @origin_channel = slug if Channel.valid_slug?(slug)
     attributes = params.expect(publication: [:title, :description, :channel_id, :attempt_id])
     Publication.new(attributes.merge(author: current_user))
   end

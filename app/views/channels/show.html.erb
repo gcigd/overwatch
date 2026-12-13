@@ -11,6 +11,9 @@
 
   <div class="auth-card">
     <h1 class="text-2xl font-semibold sm:text-3xl"><%= @channel.name %></h1>
+    <% if flash[:channel_created] == @channel.slug %>
+      <p class="rounded-md border border-border bg-accent px-4 py-3 text-sm" role="status"><%= t("channels.created") %></p>
+    <% end %>
     <p class="text-xs leading-5 text-muted-foreground">/<%= @channel.slug %></p>
     <p class="whitespace-pre-wrap"><%= @channel.description %></p>
     <p class="text-sm text-muted-foreground"><%= t("channels.owner") %>: @<%= @channel.owner.username %></p>

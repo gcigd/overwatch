@@ -5,6 +5,7 @@ class EmailChallenge < ApplicationRecord
   FAILURE_LIMIT = 5
   IP_SEND_LIMIT = 20
   IP_VERIFY_LIMIT = 100
+  LOCAL_LIMIT_SUBJECT = "local"
   TOKEN_FORMAT = /\A[A-Za-z0-9_-]{43}\z/
   OTP_FORMAT = /\A[0-9]{6}\z/
 
@@ -43,9 +44,7 @@ class EmailChallenge < ApplicationRecord
 
     def verify_code(token, otp)
       return :limited unless consume_local_attempt("ip_verify", IP_VERIFY_LIMIT)
-      return :invalid unless token.is_a?(String) && TOKEN_FORMAT.match?(token)
-
-      challenge = pending.find_by(challenge_key: digest("challenge", token))
+      challenge = pending_challenge(token)
       return :invalid unless challenge
 
       with_email_limits(challenge.email_key) do |_sends, failures|
@@ -68,9 +67,23 @@ class EmailChallenge < ApplicationRecord
     end
 
     def pending_email(token)
-      return unless token.is_a?(String) && TOKEN_FORMAT.match?(token)
+      pending_challenge(token)&.email
+    end
 
-      pending.find_by(challenge_key: digest("challenge", token))&.email
+    def resend_available_at(token)
+      challenge = pending_challenge(token)
+      return unless challenge
+
+      now = Time.current
+      limits = [
+        ["email_send", challenge.email_key, SEND_LIMIT, RESEND_SPACING],
+        ["email_failure", challenge.email_key, FAILURE_LIMIT, 0],
+        ["ip_send", LOCAL_LIMIT_SUBJECT, IP_SEND_LIMIT, 0]
+      ]
+      deadlines = limits.filter_map do |operation, subject_key, maximum, spacing|
+        EmailChallengeLimit.find_by(operation:, subject_key:)&.next_available_at(maximum, now, spacing:)
+      end
+      deadlines.max || now
     end
 
     def verified_email(verification_token)
@@ -100,9 +113,15 @@ class EmailChallenge < ApplicationRecord
 
     private
 
+    def pending_challenge(token)
+      return unless token.is_a?(String) && TOKEN_FORMAT.match?(token)
+
+      pending.find_by(challenge_key: digest("challenge", token))
+    end
+
     def consume_local_attempt(operation, maximum)
       # The local flow has no trusted proxy and uses one conservative IP bucket.
-      EmailChallengeLimit.with_bucket(operation, "local") do |bucket|
+      EmailChallengeLimit.with_bucket(operation, LOCAL_LIMIT_SUBJECT) do |bucket|
         now = Time.current
         next false unless bucket.available?(maximum, now)
 

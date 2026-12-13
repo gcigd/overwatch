@@ -20,6 +20,10 @@ class Channel < ApplicationRecord
   before_create :reserve_monthly_creation
   after_create :add_owner_membership
 
+  def self.valid_slug?(value)
+    value.is_a?(String) && value.length.between?(MIN_SLUG_LENGTH, MAX_SLUG_LENGTH) && SLUG_FORMAT.match?(value)
+  end
+
   private
 
   def reserve_monthly_creation

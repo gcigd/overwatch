@@ -37,6 +37,7 @@ RSpec.describe "Channel creation", type: :request do
     get new_channel_path
     expect(response).to have_http_status(:ok)
     expect(response.headers["Cache-Control"]).to eq("no-store")
+    expect(Nokogiri::HTML5(response.body).at_css("main a[href='#{channels_path}']").text).to eq("Cancel")
 
     freeze_time do
       expect do
@@ -47,9 +48,12 @@ RSpec.describe "Channel creation", type: :request do
       expect(channel.channel_memberships.sole.user).to eq(user)
     end
 
+    expect(response).to redirect_to(channel_path("river-watch"))
     follow_redirect!
     expect(response.body).to include("Channel created.", "river-watch")
     expect(response.body).not_to include(user.email)
+    get channel_path("river-watch")
+    expect(response.body).not_to include("Channel created.")
   end
 
   it "preserves fields after invalid and duplicate submissions without spending quota" do
@@ -60,14 +64,14 @@ RSpec.describe "Channel creation", type: :request do
     expect(response.body).to include('value="River Watch"', "Water news", 'value="Invalid"', 'aria-invalid="true"')
 
     post create_channel_path, params: { channel: fields }
-    expect(response).to redirect_to(member_path)
+    expect(response).to redirect_to(channel_path("river-watch"))
 
     post create_channel_path, params: { channel: fields }
     expect(response).to have_http_status(:unprocessable_content)
     expect(response.body).to include("This address is already used.", 'value="river-watch"')
 
     post create_channel_path, params: { channel: fields.merge(slug: "another-river") }
-    expect(response).to redirect_to(member_path)
+    expect(response).to redirect_to(channel_path("another-river"))
 
     expect do
       post create_channel_path, params: { channel: fields.merge(slug: "quota-river") }
@@ -77,5 +81,31 @@ RSpec.describe "Channel creation", type: :request do
     expect(response.body).to include("Monthly limit reached", 'value="quota-river"')
     expect(Nokogiri::HTML(response.body).at_css('input[type="submit"]')["disabled"]).to be_present
     expect(Channel.pluck(:slug)).to match_array(%w[river-watch another-river])
+  end
+
+  it "retries a rolled-back owner membership without consuming the last quota slot" do
+    author = register
+    Channel.create!(owner: author, **fields.merge(slug: "first-river"))
+    blocked = true
+    allow(Channel).to receive(:new).and_wrap_original do |build, *args, **kwargs|
+      candidate = build.call(*args, **kwargs)
+      if blocked
+        membership = ChannelMembership.new(user: author)
+        allow(candidate.channel_memberships).to receive(:create!).and_raise(ActiveRecord::RecordInvalid.new(membership))
+      end
+      candidate
+    end
+
+    expect do
+      post create_channel_path, params: { channel: fields }
+    end.not_to change(Channel, :count)
+    expect(response).to have_http_status(:service_unavailable)
+    expect(response.body).to include("Your fields are preserved", 'value="River Watch"', "Water news", 'value="river-watch"')
+    expect(author.channel_memberships.count).to eq(1)
+
+    blocked = false
+    expect { post create_channel_path, params: { channel: fields } }.to change(ChannelMembership, :count).by(1)
+    expect(response).to redirect_to(channel_path("river-watch"))
+    expect(author.owned_channels.count).to eq(2)
   end
 end
