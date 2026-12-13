@@ -1,5 +1,6 @@
 class SessionsController < ApplicationController
   before_action :no_store
+  before_action :remember_channel, only: :new
   before_action :redirect_signed_in, except: :destroy
   after_action :verify_authorized
 
@@ -34,7 +35,7 @@ class SessionsController < ApplicationController
     end
     return start_session(token) if token
 
-    reset_session
+    reset_access_session
     session[:verification_token] = proof
     redirect_to onboarding_path, status: :see_other
   end
@@ -49,15 +50,22 @@ class SessionsController < ApplicationController
 
   private
 
+  def remember_channel
+    slug = params[:channel]
+    return unless slug.is_a?(String) && slug.length.between?(Channel::MIN_SLUG_LENGTH, Channel::MAX_SLUG_LENGTH)
+
+    session[:return_to_channel] = slug if Channel::SLUG_FORMAT.match?(slug)
+  end
+
   def redirect_signed_in
-    redirect_to member_path if current_user
+    redirect_to access_destination if current_user
   end
 
   def send_code(email, code_step:)
     result = EmailChallenge.request_code(email)
     return render_access_error(result, code_step:) if result.is_a?(Symbol)
 
-    reset_session
+    reset_access_session
     session[:challenge_token] = result
     redirect_to access_path, status: :see_other
   end

@@ -1,5 +1,18 @@
 en:
   channels:
+    navigation: "Main navigation"
+    title: "Channels"
+    directory_intro: "A space to document what happens in our community and preserve its context."
+    empty: "No channels yet"
+    empty_help: "Create a channel to get started."
+    owner: "Owner"
+    access_to_join: "Sign in to join"
+    join: "Join channel"
+    joining: "Joining…"
+    join_error: "We could not join the channel. Try again."
+    member: "You are a member."
+    publications: "Recent publications"
+    publications_empty: "No publications yet."
     create: "Create channel"
     creating: "Creating…"
     quota_help: "You can create up to two channels per calendar month (UTC). You become owner and member."
