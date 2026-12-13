@@ -1,4 +1,7 @@
 <% content_for :title, @channel.name %>
+<% content_for :head do %>
+  <%= javascript_importmap_tags %>
+<% end %>
 
 <section class="mx-auto max-w-3xl space-y-6 px-4 py-8 [overflow-wrap:anywhere] sm:px-6 sm:py-10">
   <%= link_to channels_path, class: "auth-button auth-ghost gap-2" do %>
@@ -17,9 +20,6 @@
         <%= link_to t("publications.new"), new_publication_path(channel: @channel.slug), class: "auth-button auth-primary self-start" %>
       <% end %>
     <% elsif policy(@channel).join? %>
-      <% content_for :head do %>
-        <%= javascript_importmap_tags %>
-      <% end %>
       <%= form_with url: join_channel_path(@channel.slug), class: "space-y-4",
         data: { controller: "channel-form", action: "submit->channel-form#submit pageshow@window->channel-form#restore",
           channel_form_pending_label_value: t("channels.joining") } do |form| %>
@@ -35,9 +35,7 @@
   </div>
 
   <section class="space-y-6" aria-labelledby="channel-publications-title">
-    <h2 id="channel-publications-title" class="text-xl font-semibold"><%= t("channels.publications") %></h2>
-    <div class="auth-card text-center">
-      <p class="text-xl font-semibold"><%= t("channels.publications_empty") %></p>
-    </div>
+    <h2 id="channel-publications-title" class="text-xl leading-7 font-semibold"><%= t("publications.feed.title") %></h2>
+    <%= render "publications/feed", publications: @publications, retry_path: channel_path(@channel.slug), heading: :h3 %>
   </section>
 </section>

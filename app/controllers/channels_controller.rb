@@ -1,4 +1,6 @@
 class ChannelsController < ApplicationController
+  include LoadsPublicationFeed
+
   before_action :no_store
   before_action :load_channel, only: %i[show join]
   after_action :verify_policy_scoped, only: :index
@@ -16,6 +18,7 @@ class ChannelsController < ApplicationController
   def show
     authorize @channel
     @member = current_user && @channel.channel_memberships.exists?(user: current_user)
+    load_publication_feed(Publication.where(channel: @channel))
   end
 
   def join
@@ -24,6 +27,7 @@ class ChannelsController < ApplicationController
     redirect_to channel_path(@channel.slug), status: :see_other
   rescue ActiveRecord::Deadlocked, ActiveRecord::LockWaitTimeout
     @join_error = true
+    load_publication_feed(Publication.where(channel: @channel))
     render :show, status: :service_unavailable
   end
 

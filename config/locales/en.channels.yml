@@ -11,8 +11,6 @@ en:
     joining: "Joining…"
     join_error: "We could not join the channel. Try again."
     member: "You are a member."
-    publications: "Recent publications"
-    publications_empty: "No publications yet."
     create: "Create channel"
     creating: "Creating…"
     quota_help: "You can create up to two channels per calendar month (UTC). You become owner and member."

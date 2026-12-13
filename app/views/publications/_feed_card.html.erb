@@ -1,0 +1,27 @@
+<% title_id = dom_id(publication, :title) %>
+<% date_id = dom_id(publication, :date) %>
+<% published_at = publication.published_at.utc %>
+
+<li>
+  <article class="auth-card space-y-5 [overflow-wrap:anywhere] has-[[data-publication-card-target=permalink]:focus-visible]:outline-2 has-[[data-publication-card-target=permalink]:focus-visible]:outline-offset-2"
+    data-controller="publication-card" data-action="click->publication-card#follow auxclick->publication-card#follow">
+
+    <div class="space-y-0.5">
+      <p class="text-sm font-medium">@<%= publication.author.username %></p>
+      <p class="text-xs leading-5 text-muted-foreground">
+        <%= link_to publication.channel.name, channel_path(publication.channel.slug), class: "underline underline-offset-4" %>
+        ·
+        <%= link_to publication_path(publication), class: "underline underline-offset-4",
+          aria: { labelledby: "#{date_id} #{title_id}" }, data: { publication_card_target: "permalink" } do %>
+          <%= time_tag published_at, l(published_at.to_date, format: :long), id: date_id %>
+        <% end %>
+        · UTC
+      </p>
+    </div>
+
+    <div class="space-y-2">
+      <%= content_tag heading, publication.title, id: title_id, class: "text-xl leading-7 font-semibold" %>
+      <p class="whitespace-pre-wrap"><%= publication.description %></p>
+    </div>
+  </article>
+</li>

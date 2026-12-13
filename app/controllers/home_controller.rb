@@ -1,5 +1,10 @@
 class HomeController < ApplicationController
+  include LoadsPublicationFeed
+
+  before_action :no_store
+  after_action :verify_policy_scoped
+
   def show
-    return render plain: "Hello, world!" unless policy(LegalDocument).show?
+    load_publication_feed
   end
 end

@@ -1,5 +1,6 @@
 @import "tailwindcss" source(none);
 @source "../../helpers";
+@source "../../javascript/controllers";
 @source "../../views";
 
 @theme {

@@ -6,6 +6,8 @@ class Publication < ApplicationRecord
   belongs_to :author, class_name: "User", inverse_of: :publications
   belongs_to :channel
 
+  scope :recent_first, -> { order(published_at: :desc, id: :desc) }
+
   attr_readonly :author_id, :channel_id, :attempt_id, :content_digest, :published_at
   self.filter_attributes += [:title, :description, :attempt_id, :content_digest]
 
