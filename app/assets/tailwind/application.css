@@ -39,6 +39,14 @@
   top: 0.75rem;
 }
 
+header a[aria-current] {
+  @apply bg-accent;
+}
+
+@media (width < 40rem) {
+  html { scroll-padding-top: 7rem; }
+}
+
 @layer components {
   .auth-card {
     @apply space-y-6 rounded-lg border border-border bg-card px-5 py-5 sm:px-6 sm:py-6;

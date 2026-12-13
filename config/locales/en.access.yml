@@ -30,6 +30,9 @@ en:
     signed_in: "You are signed in"
     signed_in_help: "Your public identity is shown below. Your email remains private."
     sign_out: "Sign out"
+    mailer:
+      subject: "Your Lumetral access code"
+      code: "Your Lumetral access code is %{otp}."
     errors:
       invalid_email: "Enter a valid email address."
       invalid_code: "The code is invalid, expired or already used. Try again or request a new code."

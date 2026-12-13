@@ -21,7 +21,6 @@ en:
     renew_session_help: Sign in in another tab and return here to retry without losing the fields.
     invalid_attempt: This publication attempt is invalid. Open a new publication to continue.
     unavailable: Publication unavailable
-    published_at: "%{date} · UTC"
     feed:
       title: Recent publications
       empty: No publications yet.

@@ -14,7 +14,8 @@ RSpec.describe EmailChallengeMailer, type: :mailer do
 
     message = ActionMailer::Base.deliveries.last
     expect(message.to).to eq([address])
-    expect(message.body.decoded).to include(otp, "10 minutes")
+    expect(message.subject).to eq("Your Lumetral access code")
+    expect(message.body.decoded).to include("Your Lumetral access code is #{otp}", "10 minutes")
     expect(output.string).not_to include(address, otp)
     expect(ActionMailer::Base.logger).to be_nil
   ensure

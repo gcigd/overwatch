@@ -49,6 +49,9 @@ RSpec.describe "Public publication feeds", type: :request do
       get listed_publications.first
       expect(response).to have_http_status(:ok)
       expect(page.at_css("main h1").text).to eq("River rising")
+      expect(page.at_css("main time")["datetime"]).to eq(first_card.at_css("time")["datetime"])
+      expect(page.at_css("main time").text).to eq(first_card.at_css("time").text)
+      expect(page.at_css("main a[href='#{channel_path(channel.slug)}']").text).to eq(channel.name)
     end
   end
 
@@ -96,5 +99,51 @@ RSpec.describe "Public publication feeds", type: :request do
       expect(response).to have_http_status(:ok)
       expect(listed_publications).to eq([publication_path(publication)])
     end
+  end
+
+  it "paginates both feeds by their own date and ID boundary" do
+    travel_to Time.current do
+      here = Array.new(27) { |index| publish(channel:, title: "River update #{index}") }
+      elsewhere = publish(channel: other_channel, title: "Hill update")
+      expected = {
+        root_path => (here + [elsewhere]).sort_by(&:id).reverse,
+        channel_path(channel.slug) => here.sort_by(&:id).reverse
+      }
+      cursors = {}
+
+      expected.each do |path, records|
+        get path
+        expect(listed_publications).to eq(records.first(25).map { |record| publication_path(record) })
+        more = page.at_css("a[rel=next]")
+        expect(more.text).to eq("More")
+        cursors[path] = Rack::Utils.parse_query(URI(more["href"]).query).fetch("after")
+
+        get more["href"]
+        expect(response).to have_http_status(:ok)
+        expect(listed_publications).to eq(records.drop(25).map { |record| publication_path(record) })
+        expect(page.at_css("a[rel=next]")).to be_nil
+      end
+
+      get channel_path(channel.slug), params: { after: cursors.fetch(root_path) }
+      expect(response).to have_http_status(:bad_request)
+      get channel_path(other_channel.slug), params: { after: cursors.fetch(channel_path(channel.slug)) }
+      expect(response).to have_http_status(:bad_request)
+      get root_path, params: { after: { invalid: "cursor" } }
+      expect(response).to have_http_status(:bad_request)
+    end
+  end
+
+  it "offers a contextual retry when reading a public publication fails" do
+    publication = publish(channel:, title: "Visible update")
+    detail_path = publication_path(publication)
+    allow(Publication).to receive(:where).with(hash_including(:published_at))
+      .and_raise(ActiveRecord::ConnectionNotEstablished, "private diagnostic")
+
+    get detail_path
+
+    expect(response).to have_http_status(:service_unavailable)
+    expect(response.headers["Cache-Control"]).to eq("no-store")
+    expect(page.at_css("main a[href='#{detail_path}']").text).to eq("Try again")
+    expect(response.body).not_to include("private diagnostic")
   end
 end

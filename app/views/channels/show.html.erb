@@ -36,6 +36,7 @@
 
   <section class="space-y-6" aria-labelledby="channel-publications-title">
     <h2 id="channel-publications-title" class="text-xl leading-7 font-semibold"><%= t("publications.feed.title") %></h2>
-    <%= render "publications/feed", publications: @publications, retry_path: channel_path(@channel.slug), heading: :h3 %>
+    <%= render "publications/feed", publications: @publications, retry_path: channel_path(@channel.slug, after: @listing_cursor),
+      more_path: (@next_listing_cursor && channel_path(@channel.slug, after: @next_listing_cursor)), heading: :h3 %>
   </section>
 </section>

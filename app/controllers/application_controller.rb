@@ -22,6 +22,13 @@ class ApplicationController < ActionController::Base
     @current_session = Session.resume(cookies.encrypted[:overwatch_access])
   end
 
+  def report_public_read_failure(error)
+    Rails.logger.warn("Public content could not be loaded (#{error.class})")
+    # The retry view can render even if the session could not be read.
+    @current_session = nil unless defined?(@current_session)
+    response.status = :service_unavailable
+  end
+
   def start_session(token)
     destination = access_destination
     reset_session

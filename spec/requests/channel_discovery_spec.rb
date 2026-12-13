@@ -87,10 +87,51 @@ RSpec.describe "Channel discovery and membership", type: :request do
   it "returns not found for a missing channel" do
     get channel_path("unlisted-channel")
     expect(response).to have_http_status(:not_found)
+    page = Nokogiri::HTML5(response.body)
+    expect(page.at_css("main h1").text).to eq("Channel unavailable")
+    expect(page.at_css("main a")["href"]).to eq(channels_path)
 
     cookies[:overwatch_access] = session_cookie_for(reader)
     expect { post join_channel_path("unlisted-channel") }.not_to change(ChannelMembership, :count)
     expect(response).to have_http_status(:not_found)
+  end
+
+  it "paginates the directory by newest date and ascending ID for ties" do
+    now = Time.current.change(usec: 0)
+    records = 27.times.map do |index|
+      { owner_id: owner.id, name: "Channel #{index}", description: "Public description",
+        slug: "listed-#{index}", created_at: index < 26 ? now : now - 1.second, updated_at: now }
+    end
+    Channel.insert_all!(records)
+
+    get channels_path
+    expect(response).to have_http_status(:ok)
+    page = Nokogiri::HTML5(response.body)
+    expect(page.css("main li a").map { |link| link["href"] })
+      .to eq(records.first(25).map { |record| channel_path(record.fetch(:slug)) })
+    more = page.at_css("a[rel=next]")
+    expect(more.text).to eq("More")
+
+    get more["href"]
+    expect(response).to have_http_status(:ok)
+    page = Nokogiri::HTML5(response.body)
+    expect(page.css("main li a").map { |link| link["href"] })
+      .to eq(records.drop(25).map { |record| channel_path(record.fetch(:slug)) })
+    expect(page.at_css("a[rel=next]")).to be_nil
+  end
+
+  it "shows a retry for the current channel read when PostgreSQL is unavailable" do
+    slug = channel.slug
+    allow(Channel).to receive(:all).and_raise(ActiveRecord::ConnectionNotEstablished, "private diagnostic")
+
+    [channels_path, channel_path(slug)].each do |path|
+      get path
+      expect(response).to have_http_status(:service_unavailable)
+      expect(response.headers["Cache-Control"]).to eq("no-store")
+      expect(response.body).not_to include("private diagnostic")
+      page = Nokogiri::HTML5(response.body)
+      expect(page.at_css("main a[href='#{path}']").text).to eq("Try again")
+    end
   end
 
   it "rejects anonymous and expired sessions and preserves the channel destination" do
