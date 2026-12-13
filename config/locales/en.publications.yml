@@ -30,6 +30,7 @@ en:
             base:
               attempt_conflict: This attempt already published different content. Open a new publication to continue.
               membership_required: Join the selected channel before publishing.
+              session_changed: Your session changed. Review your publication and try again.
               temporarily_unavailable: The publication could not be saved. Try again.
             channel:
               required: Select a channel.

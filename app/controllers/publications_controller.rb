@@ -4,6 +4,7 @@ class PublicationsController < ApplicationController
   after_action :verify_authorized, except: :show
 
   rescue_from Pundit::NotAuthorizedError, with: :reject_composer
+  rescue_from ActionController::InvalidAuthenticityToken, with: :recover_composer
 
   def new
     authorize Publication
@@ -13,8 +14,7 @@ class PublicationsController < ApplicationController
   end
 
   def create
-    attributes = params.expect(publication: [:title, :description, :channel_id, :attempt_id])
-    @publication = Publication.new(attributes.merge(author: current_user))
+    @publication = submitted_publication
     authorize Publication, :new?
 
     # The account lock serializes a logical attempt even when the channel changes.
@@ -39,6 +39,25 @@ class PublicationsController < ApplicationController
   end
 
   private
+
+  def submitted_publication
+    attributes = params.expect(publication: [:title, :description, :channel_id, :attempt_id])
+    Publication.new(attributes.merge(author: current_user))
+  end
+
+  def recover_composer(error)
+    raise error unless action_name == "create" && request.origin == request.base_url
+
+    no_store
+    @publication = submitted_publication
+    if current_user
+      @publication.errors.add(:base, :session_changed)
+      render_composer(status: :unprocessable_content)
+    else
+      @session_required = true
+      render_composer(status: :unauthorized)
+    end
+  end
 
   def publish
     authorize @publication

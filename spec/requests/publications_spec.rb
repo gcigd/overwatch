@@ -56,24 +56,88 @@ RSpec.describe "Text publications", type: :request do
     expect(page.at_css("form[action='#{create_publication_path}']")).to be_nil
   end
 
-  it "requires a session and retains an expired submission for reauthentication" do
+  it "requires a session to compose and publish" do
     get new_publication_path
     expect(response).to redirect_to(access_path)
 
     expect { submit(attributes) }.not_to change(Publication, :count)
     expect(response).to have_http_status(:unauthorized)
+  end
 
-    cookies[:overwatch_access] = session_cookie_for(author)
-    travel 31.days do
-      expect { submit(attributes) }.not_to change(Publication, :count)
-      expect(response).to have_http_status(:unauthorized)
-      expect(page.at_css("input[name='publication[title]']")["value"]).to eq(attributes[:title])
-      expect(page.at_css("textarea").text).to eq(attributes[:description])
-      expect(page.at_css("input[name='publication[channel_id]']")["value"]).to eq(channel.id.to_s)
+  context "with browser forgery protection enabled" do
+    around do |example|
+      original = ApplicationController.allow_forgery_protection
+      ApplicationController.allow_forgery_protection = true
+      example.run
+    ensure
+      ApplicationController.allow_forgery_protection = original
+    end
 
+    let(:same_origin) { { "Origin" => "http://www.example.com" } }
+
+    def form_token
+      page.at_css("main input[name=authenticity_token]")["value"]
+    end
+
+    def enter_access_code(email)
+      get access_path
+      post access_path, params: { email:, authenticity_token: form_token }, headers: same_origin
+      follow_redirect!
+      otp = ActionMailer::Base.deliveries.last.body.decoded[/\b[0-9]{6}\b/]
+      post verify_access_path, params: { otp:, authenticity_token: form_token }, headers: same_origin
+    end
+
+    it "keeps the composition through actual reauthentication and requires a fresh form token" do
+      email = "renewal_writer@example.test"
+      enter_access_code(email)
+      follow_redirect!
+      post onboarding_path, params: LegalDocument.current_versions.merge(
+        username: "renewal_writer", age_confirmation: "yes", agreement: "yes", authenticity_token: form_token
+      ), headers: same_origin
+      writer = User.find_by!(username: "renewal_writer")
+      channel.channel_memberships.create!(user: writer)
+
+      get new_publication_path
+      original_token = form_token
+
+      travel 31.days do
+        expect do
+          post create_publication_path, params: { publication: attributes, authenticity_token: original_token }, headers: same_origin
+        end.not_to change(Publication, :count)
+        expect(response).to have_http_status(:unauthorized)
+        expect(page.at_css("textarea").text).to eq(attributes[:description])
+        expired_session_token = form_token
+
+        enter_access_code(email)
+        expect(response).to redirect_to(member_path)
+
+        expect do
+          post create_publication_path, params: { publication: attributes, authenticity_token: expired_session_token }, headers: same_origin
+        end.not_to change(Publication, :count)
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.headers["Cache-Control"]).to eq("no-store")
+        expect(page.at_css("[role=alert]").text).to include("Your session changed")
+        expect(page.at_css("input[name='publication[title]']")["value"]).to eq(attributes[:title])
+        expect(page.at_css("input[name='publication[attempt_id]']")["value"]).to eq(attempt_id)
+        expect(page.at_css("textarea").text).to eq(attributes[:description])
+
+        expect do
+          post create_publication_path, params: { publication: attributes, authenticity_token: form_token }, headers: same_origin
+        end.to change(Publication, :count).by(1)
+        expect(response).to redirect_to(publication_path(Publication.sole))
+        expect(Publication.sole.author).to eq(writer)
+      end
+    end
+
+    it "neither publishes nor echoes the draft on a rejected cross-origin form" do
       cookies[:overwatch_access] = session_cookie_for(author)
-      expect { submit(attributes) }.to change(Publication, :count).by(1)
-      expect(response).to have_http_status(:see_other)
+      expect do
+        post create_publication_path, params: { publication: attributes },
+          headers: { "Origin" => "https://different.example.test" }
+      end.not_to change(Publication, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).not_to include(attributes[:title])
     end
   end
 
