@@ -1,0 +1,54 @@
+<% title = t(@code_step ? "access.code_title" : "access.title") %>
+<% content_for :title, title %>
+
+<section class="mx-auto grid max-w-5xl items-center gap-16 px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_28rem]">
+  <aside class="hidden space-y-6 lg:block">
+    <p class="text-4xl leading-tight font-semibold"><%= t("access.story_title") %></p>
+    <p class="text-muted-foreground"><%= t("access.story_body") %></p>
+    <%= link_to t("access.back_home"), root_path, class: "auth-button auth-outline" %>
+  </aside>
+
+  <div class="auth-card mx-auto w-full max-w-md">
+    <h1 class="text-2xl font-semibold"><%= title %></h1>
+    <p class="text-sm text-muted-foreground"><%= t(@code_step ? "access.code_help" : "access.intro") %></p>
+
+    <% if (error = @access_error || flash[:access_error]) %>
+      <p class="auth-error" id="access-error" role="alert"><%= t("access.errors.#{error}") %></p>
+    <% end %>
+
+    <% if @code_step %>
+      <%= form_with url: verify_access_path, class: "space-y-6" do |form| %>
+        <div class="space-y-2">
+          <%= form.label :otp, t("access.code"), class: "block text-sm font-medium" %>
+          <div class="auth-code">
+            <div class="grid grid-cols-6 gap-1" aria-hidden="true">
+              <% 6.times do %><span></span><% end %>
+            </div>
+            <%= form.text_field :otp, inputmode: "numeric", autocomplete: "one-time-code",
+              required: true, pattern: "[0-9]{6}", minlength: 6, maxlength: 6,
+              autofocus: error == :invalid_code,
+              aria: { invalid: error == :invalid_code, describedby: ("access-error" if error == :invalid_code) } %>
+          </div>
+        </div>
+        <%= form.submit t("access.verify"), class: "auth-button auth-primary w-full" %>
+      <% end %>
+      <div class="space-y-3">
+        <%= button_to t("access.resend"), resend_access_path,
+          class: "auth-button auth-outline", aria: { describedby: "resend-help" } %>
+        <p id="resend-help" class="text-xs leading-5 text-muted-foreground"><%= t("access.resend_help") %></p>
+        <%= link_to t("access.change_email"), access_path(restart: "yes"), class: "auth-button auth-ghost" %>
+      </div>
+    <% else %>
+      <%= form_with url: access_path, class: "space-y-6" do |form| %>
+        <div class="space-y-2">
+          <%= form.label :email, t("access.email"), class: "block text-sm font-medium" %>
+          <%= form.email_field :email, required: true, maxlength: 320, autocomplete: "email", class: "auth-field",
+            autofocus: error == :invalid_email,
+            aria: { invalid: error == :invalid_email, describedby: error == :invalid_email ? "email-help access-error" : "email-help" } %>
+          <p id="email-help" class="text-xs leading-5 text-muted-foreground"><%= t("access.email_help") %></p>
+        </div>
+        <%= form.submit t("access.send"), class: "auth-button auth-primary w-full" %>
+      <% end %>
+    <% end %>
+  </div>
+</section>

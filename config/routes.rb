@@ -10,6 +10,17 @@ Rails.application.routes.draw do
   # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
   if Rails.env.local?
+    scope "en" do
+      get "access", to: "sessions#new", as: :access
+      post "access", to: "sessions#create"
+      post "access/verify", to: "sessions#verify", as: :verify_access
+      post "access/resend", to: "sessions#resend", as: :resend_access
+      resource :session, only: :destroy
+      resource :onboarding, only: :create, controller: "registrations"
+      get "onboarding", to: "registrations#new"
+      resource :member, only: :show
+    end
+
     resources :email_challenges, only: :create do
       post :verify, on: :collection
     end

@@ -1,0 +1,63 @@
+en:
+  access:
+    title: "Sign in"
+    intro: "We will send you a one-time code. You do not need a password."
+    story_title: "What happens deserves to keep its context."
+    story_body: "Document an event in your own words."
+    back_home: "Back to home"
+    member_link: "Account"
+    email: "Email address"
+    email_help: "Your email stays private."
+    send: "Send code"
+    code: "Verification code"
+    code_title: "Check your email"
+    code_help: "Enter the six-digit code. It expires in 10 minutes."
+    verify: "Verify code"
+    resend: "Send a new code"
+    resend_help: "Wait 60 seconds between sends. Up to 3 sends and 5 failed verifications per 15 minutes."
+    change_email: "Use another email"
+    onboarding: "Choose your public identity"
+    username_permanent: "Your username is permanent."
+    age_question: "Are you 16 or older?"
+    age_yes: "Yes"
+    age_no: "No"
+    age_not_eligible: "You must be at least 16 to create an account."
+    username: "Username"
+    username_help: "Permanent: 3–24 lowercase letters, digits or underscores; start with a letter. Reserved names are unavailable."
+    agreement: "I accept the Terms of Use and Privacy Notice shown below."
+    agreement_help: "These draft documents are available for local review."
+    complete: "Create account"
+    signed_in: "You are signed in"
+    signed_in_help: "Your public identity is shown below. Your email remains private."
+    sign_out: "Sign out"
+    errors:
+      invalid_email: "Enter a valid email address."
+      invalid_code: "The code is invalid, expired or already used. Try again or request a new code."
+      limited: "Too many attempts. Wait for the current limit to expire, then try again."
+      delivery_unavailable: "We could not send the code. Try again after 60 seconds."
+      start_again: "Start again by requesting a new code."
+  activemodel:
+    errors:
+      models:
+        registration:
+          attributes:
+            age_confirmation:
+              accepted: "Confirm that you are at least 16 to create an account."
+            agreement:
+              accepted: "Accept both displayed documents to create an account."
+            username:
+              taken: "That username is unavailable. Choose another one."
+            base:
+              legal_versions: "The legal versions changed or are invalid. Review the displayed documents and accept again."
+              retry_registration: "We could not complete your account. Try again."
+  activerecord:
+    errors:
+      models:
+        user:
+          attributes:
+            username:
+              invalid: "Use a valid, non-reserved username in the required format."
+              exclusion: "Use a valid, non-reserved username in the required format."
+              taken: "That username is unavailable. Choose another one."
+            base:
+              legal_versions: "The legal versions changed or are invalid. Review the displayed documents and accept again."

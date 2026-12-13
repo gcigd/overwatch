@@ -1,0 +1,75 @@
+class SessionsController < ApplicationController
+  before_action :no_store
+  before_action :redirect_signed_in, except: :destroy
+  after_action :verify_authorized
+
+  def new
+    authorize :session
+    return redirect_to onboarding_path if EmailChallenge.verified_access(session[:verification_token])
+
+    @code_step = session[:challenge_token].present? && params[:restart] != "yes"
+  end
+
+  def create
+    authorize :session
+    send_code(request.request_parameters["email"], code_step: false)
+  end
+
+  def resend
+    authorize :session
+    email = EmailChallenge.pending_email(session[:challenge_token])
+    return redirect_to access_path(restart: "yes"), status: :see_other unless email
+
+    send_code(email, code_step: true)
+  end
+
+  def verify
+    authorize :session
+    proof = EmailChallenge.verify_code(session[:challenge_token], request.request_parameters["otp"])
+    return render_access_error(proof, code_step: true) if proof.is_a?(Symbol)
+
+    token = EmailChallenge.redeem(proof) do |challenge|
+      user = User.find_by(email_key: challenge.email_key)
+      Session.issue!(user) if user
+    end
+    return start_session(token) if token
+
+    reset_session
+    session[:verification_token] = proof
+    redirect_to onboarding_path, status: :see_other
+  end
+
+  def destroy
+    authorize :session
+    current_session&.delete
+    cookies.delete(:overwatch_access)
+    reset_session
+    redirect_to access_path, status: :see_other
+  end
+
+  private
+
+  def redirect_signed_in
+    redirect_to member_path if current_user
+  end
+
+  def send_code(email, code_step:)
+    result = EmailChallenge.request_code(email)
+    return render_access_error(result, code_step:) if result.is_a?(Symbol)
+
+    reset_session
+    session[:challenge_token] = result
+    redirect_to access_path, status: :see_other
+  end
+
+  def render_access_error(result, code_step:)
+    @code_step = code_step
+    @access_error, status = case result
+    when :limited then [ :limited, :too_many_requests ]
+    when :unavailable then [ :delivery_unavailable, :service_unavailable ]
+    else
+      [ code_step ? :invalid_code : :invalid_email, :unprocessable_content ]
+    end
+    render :new, status:
+  end
+end

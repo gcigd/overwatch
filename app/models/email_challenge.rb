@@ -10,6 +10,7 @@ class EmailChallenge < ApplicationRecord
 
   encrypts :email
   scope :pending, -> { where(verified_at: nil) }
+  scope :verified, -> { where.not(verified_at: nil) }
 
   generates_token_for :verified_access, expires_in: LIFETIME do
     verified_at
@@ -66,12 +67,35 @@ class EmailChallenge < ApplicationRecord
       end
     end
 
-    # Server-side handoff for account creation or sign-in.
+    def pending_email(token)
+      return unless token.is_a?(String) && TOKEN_FORMAT.match?(token)
+
+      pending.find_by(challenge_key: digest("challenge", token))&.email
+    end
+
     def verified_email(verification_token)
+      verified_access(verification_token)&.email
+    end
+
+    def verified_access(verification_token)
       return unless verification_token.is_a?(String)
 
-      challenge = find_by_token_for(:verified_access, verification_token)
-      challenge.email if challenge&.verified_at?
+      verified.find_by_token_for(:verified_access, verification_token)
+    end
+
+    # The proof remains available after a rejected write. A successful write
+    # consumes it in the same transaction as the account or session.
+    def redeem(verification_token)
+      return unless verification_token.is_a?(String)
+
+      transaction(requires_new: true) do
+        challenge = verified.lock.find_by_token_for(:verified_access, verification_token)
+        next unless challenge && challenge.verified_at + LIFETIME > Time.current
+
+        result = yield challenge
+        challenge.destroy! if result
+        result
+      end
     end
 
     private
