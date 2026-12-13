@@ -1,0 +1,39 @@
+@import "tailwindcss" source(none);
+@source "../../helpers";
+@source "../../views";
+
+@theme {
+  --color-canvas: #f2f2f2;
+  --color-background: oklch(1 0 0);
+  --color-foreground: oklch(0.145 0 0);
+  --color-card: oklch(1 0 0);
+  --color-muted-foreground: #6b6b6b;
+  --color-accent: oklch(0.97 0 0);
+  --color-border: #dedede;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    @apply bg-canvas text-foreground;
+  }
+
+  a:focus-visible {
+    outline: 2px solid var(--color-foreground);
+    outline-offset: 3px;
+  }
+}
+
+.skip-link {
+  @apply fixed top-[-5rem] left-6 z-50 rounded-lg border border-border bg-background px-4 py-3;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}

@@ -15,5 +15,7 @@ Rails.application.routes.draw do
     end
   end
 
+  get "en/legal/:document", to: "legal_documents#show", as: :legal_document, format: false
+
   root "home#show"
 end
