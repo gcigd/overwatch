@@ -1,0 +1,71 @@
+<% content_for :title, t("access.onboarding") %>
+
+<section class="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+  <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl"><%= t("access.onboarding") %></h1>
+  <p class="text-sm text-muted-foreground"><%= t("access.username_permanent") %></p>
+
+  <div class="auth-card">
+    <% if @registration.errors.any? %>
+      <ul id="registration-errors" class="auth-error space-y-1" role="alert">
+        <% @registration.errors.each do |error| %>
+          <li><%= error.message %></li>
+        <% end %>
+      </ul>
+    <% end %>
+
+    <%= form_with url: onboarding_path, class: "group/onboarding space-y-6" do |form| %>
+      <fieldset class="group/age space-y-3">
+        <legend class="mb-2 text-sm font-medium"><%= t("access.age_question") %></legend>
+        <div class="flex flex-wrap gap-3">
+          <% %w[yes no].each do |answer| %>
+            <label class="flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm sm:min-h-9">
+              <%= form.radio_button :age_confirmation, answer, id: "age-#{answer}", required: true, class: "size-4 accent-foreground",
+                aria: { describedby: ("age-not-eligible" if answer == "no") } %>
+              <%= t("access.age_#{answer}") %>
+            </label>
+          <% end %>
+        </div>
+        <div role="status">
+          <p id="age-not-eligible" class="hidden text-sm text-muted-foreground group-has-[#age-no:checked]/age:block">
+            <%= t("access.age_not_eligible") %>
+            <%= link_to t("access.back_home"), root_path, class: "font-medium underline" %>
+          </p>
+        </div>
+      </fieldset>
+
+      <% username_invalid = @registration.errors[:username].any? %>
+      <div class="space-y-2">
+        <%= form.label :username, t("access.username"), class: "block text-sm font-medium" %>
+        <%= form.text_field :username, value: @registration.username, class: "auth-field",
+          autocomplete: "username", autocapitalize: "none", spellcheck: false, required: true,
+          pattern: "[a-z][a-z0-9_]{2,23}", minlength: 3, maxlength: 24, autofocus: username_invalid,
+          aria: { invalid: username_invalid, describedby: username_invalid ? "username-help registration-errors" : "username-help" } %>
+        <p id="username-help" class="text-xs leading-5 text-muted-foreground"><%= t("access.username_help") %></p>
+      </div>
+
+      <hr class="border-border">
+
+      <fieldset class="space-y-6">
+        <legend class="mb-4 text-xl font-semibold"><%= t("legal.navigation") %></legend>
+        <p id="agreement-help" class="text-sm text-muted-foreground"><%= t("access.agreement_help") %></p>
+        <label class="flex min-h-11 items-center gap-3 rounded-md border border-border px-3 py-2 text-sm">
+          <%= form.check_box :agreement, { required: true, class: "size-4 shrink-0 accent-foreground",
+            aria: { describedby: "agreement-help" } }, "yes", nil %>
+          <%= t("access.agreement") %>
+        </label>
+        <ul class="space-y-4">
+          <% LegalDocument.current_versions.each do |document, version| %>
+            <li class="space-y-1">
+              <%= form.hidden_field document, value: version %>
+              <%= link_to t("legal.document_names.#{document}"), legal_document_path(document),
+                target: "_blank", rel: "noopener", class: "inline-block text-sm font-medium underline underline-offset-4" %>
+              <p class="text-xs leading-5 text-muted-foreground"><%= t("legal.version", version:) %></p>
+            </li>
+          <% end %>
+        </ul>
+      </fieldset>
+
+      <%= form.submit t("access.complete"), class: "auth-button auth-primary w-full group-has-[#age-no:checked]/onboarding:hidden" %>
+    <% end %>
+  </div>
+</section>

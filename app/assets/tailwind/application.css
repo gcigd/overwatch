@@ -37,3 +37,53 @@
 .skip-link:focus {
   top: 0.75rem;
 }
+
+@layer components {
+  .auth-card {
+    @apply space-y-6 rounded-lg border border-border bg-card px-5 py-5 shadow-sm sm:px-6 sm:py-6;
+  }
+
+  .auth-field {
+    @apply min-h-11 w-full rounded-md border border-border bg-background px-3 text-base sm:min-h-9 sm:text-sm;
+  }
+
+  .auth-button {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md px-4 text-center text-sm font-medium sm:min-h-9;
+  }
+
+  .auth-primary {
+    @apply bg-foreground text-background hover:opacity-90;
+  }
+
+  .auth-outline {
+    @apply border border-border bg-background hover:bg-accent;
+  }
+
+  .auth-ghost {
+    @apply hover:bg-accent;
+  }
+
+  .auth-error {
+    @apply rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800;
+  }
+
+  .auth-field:focus-visible, .auth-button:focus-visible, .auth-code:focus-within {
+    @apply outline-2 outline-offset-2 outline-foreground;
+  }
+
+  .auth-field[aria-invalid="true"], .auth-code:has(input[aria-invalid="true"]) span {
+    @apply border-red-500;
+  }
+
+  .auth-code {
+    @apply relative w-fit max-w-full rounded-md;
+  }
+
+  .auth-code span {
+    @apply h-11 w-8 rounded-md border border-border sm:w-9;
+  }
+
+  .auth-code input {
+    @apply absolute inset-0 w-full bg-transparent pl-[0.65rem] font-mono text-lg tracking-[1.575rem] outline-none sm:pl-3 sm:tracking-[1.825rem];
+  }
+}

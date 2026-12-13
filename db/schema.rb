@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_054000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_030000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -38,4 +38,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_054000) do
     t.index ["email_key"], name: "index_email_challenges_on_email_key", unique: true, where: "(verified_at IS NULL)"
     t.check_constraint "(verified_at IS NULL) = (otp_key IS NOT NULL)", name: "email_challenge_otp_lifecycle"
   end
+
+  create_table "legal_acceptances", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "document", null: false
+    t.string "version", null: false
+    t.datetime "accepted_at", null: false
+    t.index ["user_id", "document"], name: "index_legal_acceptances_on_user_id_and_document", unique: true
+    t.check_constraint "document::text = ANY (ARRAY['terms'::character varying, 'privacy'::character varying]::text[])", name: "legal_acceptances_document"
+  end
+
+  create_table "sessions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "token_key", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["token_key"], name: "index_sessions_on_token_key", unique: true
+    t.index ["user_id"], name: "index_sessions_on_user_id"
+  end
+
+  create_table "users", force: :cascade do |t|
+    t.text "email", null: false
+    t.string "email_key", null: false
+    t.string "username", limit: 24, null: false
+    t.datetime "age_confirmed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email_key"], name: "index_users_on_email_key", unique: true
+    t.index ["username"], name: "index_users_on_username", unique: true
+    t.check_constraint "username::text ~ '^[a-z][a-z0-9_]{2,23}$'::text", name: "users_username_format"
+  end
+
+  add_foreign_key "legal_acceptances", "users"
+  add_foreign_key "sessions", "users"
 end
