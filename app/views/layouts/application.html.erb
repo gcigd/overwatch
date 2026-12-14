@@ -27,17 +27,15 @@
     <main id="main-content" class="flex-1" tabindex="-1">
       <%= yield %>
     </main>
-    <% if policy(LegalDocument).show? %>
-      <footer>
-        <div class="mx-auto max-w-7xl px-4 py-1 sm:px-6">
-          <nav aria-label="<%= t("legal.navigation") %>" class="flex flex-wrap justify-center gap-x-6">
-            <% LegalDocument.current_versions.each_key do |document| %>
-              <%= link_to t("legal.document_names.#{document}"), legal_document_path(document),
-                class: "inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground sm:min-h-8" %>
-            <% end %>
-          </nav>
-        </div>
-      </footer>
-    <% end %>
+    <footer>
+      <div class="mx-auto max-w-7xl px-4 py-1 sm:px-6">
+        <nav aria-label="<%= t("legal.navigation") %>" class="flex flex-wrap justify-center gap-x-6">
+          <%= link_to t("legal.document_names.terms"), terms_of_use_path,
+            class: "inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground sm:min-h-8" %>
+          <%= link_to t("legal.document_names.privacy"), privacy_notice_path,
+            class: "inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground sm:min-h-8" %>
+        </nav>
+      </div>
+    </footer>
   </body>
 </html>

@@ -66,11 +66,11 @@ A push to the Heroku Git remote builds the application with the Ruby version and
 
 ## Configure production participation on Heroku
 
-The default production mode serves public reads. Set
-`LUMETRAL_PARTICIPATION_OPEN=1` to open access, registration, joining, channel
-creation, and publishing once the [published legal documents](docs/legal.md)
-are selected and Mailgun is configured. The two legal URLs follow the approved
-snapshot pair. Sign-out remains available to existing sessions during a pause.
+The default production mode serves public reads. Finish and approve the
+[legal pages](docs/legal.md) before deploying the release. After verifying
+Mailgun, set `LUMETRAL_PARTICIPATION_OPEN=1` to enable access, registration,
+channel creation, joining, and publishing. The legal pages and sign-out for
+existing sessions remain available during a pause.
 
 Supply `LUMETRAL_MAILGUN_SMTP_HOST` for the sending domain's Mailgun region
 (`smtp.mailgun.org`, `smtp.eu.mailgun.org`, or `smtp.au.mailgun.org`), and set

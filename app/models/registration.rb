@@ -28,6 +28,6 @@ class Registration
   end
 
   def accepted_current_versions
-    errors.add(:base, :legal_versions) unless submitted_versions == LegalDocument.current_versions
+    errors.add(:base, :legal_versions) unless submitted_versions == LegalAcceptance::CURRENT_VERSIONS
   end
 end

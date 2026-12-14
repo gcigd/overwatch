@@ -26,10 +26,9 @@ module Overwatch
 
     # Action Mailer delivery logs can contain the entire access message.
     config.action_mailer.logger = nil
-    config.x.lumetral.access_from = "access@example.test"
+    config.action_mailer.default_options = { from: "access@example.test" }
     config.x.lumetral.participation_open = Rails.env.local?
     config.x.lumetral.trust_heroku_router = false
-    config.x.lumetral.published_documents = {}.freeze
 
     # Rails can log malformed request bodies before parameter filters run.
     config.middleware.insert_before Rails::Rack::Logger, Rails::Rack::SilenceRequest,

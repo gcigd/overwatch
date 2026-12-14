@@ -22,7 +22,7 @@ RSpec.describe "Passwordless access", type: :request do
   end
 
   def registration_fields(**overrides)
-    LegalDocument.current_versions.merge(
+    LegalAcceptance::CURRENT_VERSIONS.merge(
       "username" => "public_reader", "age_confirmation" => "yes", "agreement" => "yes"
     ).merge(overrides.stringify_keys)
   end
@@ -164,6 +164,11 @@ RSpec.describe "Passwordless access", type: :request do
     expect(response.body).to include("Choose your public identity", "Terms of Use", "Privacy Notice")
     expect(response.body).not_to include(email, delivered_otp)
     expect(response.headers["Cache-Control"]).to eq("no-store")
+    form = Nokogiri::HTML5(response.body).at_css("form[action='#{onboarding_path}']")
+    expect(form.css("a[href^='/en/legal/']").map { |link| link["href"] }).to eq([terms_of_use_path, privacy_notice_path])
+    LegalAcceptance::CURRENT_VERSIONS.each do |document, version|
+      expect(form.at_css("input[name='#{document}']")["value"]).to eq(version)
+    end
 
     get member_path
     expect(response).to redirect_to(access_path)
@@ -175,7 +180,7 @@ RSpec.describe "Passwordless access", type: :request do
 
     user = User.sole
     expect(user).to have_attributes(email:, username: "public_reader", age_confirmed_at: be_present)
-    expect(user.legal_acceptances.pluck(:document, :version).to_h).to eq(LegalDocument.current_versions)
+    expect(user.legal_acceptances.pluck(:document, :version).to_h).to eq(LegalAcceptance::CURRENT_VERSIONS)
     expect(user.legal_acceptances.pluck(:accepted_at).uniq).to eq([user.age_confirmed_at])
     expect(user.ciphertext_for(:email)).not_to include(email)
     expect(user.inspect).not_to include(email)
@@ -214,8 +219,8 @@ RSpec.describe "Passwordless access", type: :request do
   it "refreshes a stale legal selection without carrying forward consent" do
     verify_email
     old_selection = registration_fields
-    current = LegalDocument.current_versions.merge("privacy" => "next-privacy-version")
-    allow(LegalDocument).to receive(:current_versions).and_return(current)
+    current = LegalAcceptance::CURRENT_VERSIONS.merge("privacy" => "next-privacy-version")
+    stub_const("LegalAcceptance::CURRENT_VERSIONS", current)
 
     expect { post onboarding_path, params: old_selection }.not_to change(User, :count)
     expect(response).to have_http_status(:unprocessable_content)

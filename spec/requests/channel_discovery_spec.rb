@@ -195,7 +195,7 @@ RSpec.describe "Channel discovery and membership", type: :request do
     submit_access_code(email)
     expect(response).to redirect_to(onboarding_path)
 
-    post onboarding_path, params: LegalDocument.current_versions.merge(
+    post onboarding_path, params: LegalAcceptance::CURRENT_VERSIONS.merge(
       username: "new_discovery_reader", age_confirmation: "yes", agreement: "yes"
     )
     expect(response).to redirect_to(channel_path(channel.slug))
@@ -213,7 +213,7 @@ RSpec.describe "Channel discovery and membership", type: :request do
   it "limits the access destination to a channel slug" do
     get access_path(channel: "https://example.test/")
     submit_access_code("no_redirect@example.test")
-    post onboarding_path, params: LegalDocument.current_versions.merge(
+    post onboarding_path, params: LegalAcceptance::CURRENT_VERSIONS.merge(
       username: "no_redirect", age_confirmation: "yes", agreement: "yes"
     )
     expect(response).to redirect_to(member_path)

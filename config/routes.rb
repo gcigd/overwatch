@@ -39,9 +39,11 @@ Rails.application.routes.draw do
     resources :channels, only: %i[index show], param: :slug, format: false do
       post :join, on: :member if participation_open
     end
-  end
 
-  get "en/legal/:document", to: "legal_documents#show", as: :legal_document, format: false
+    get "legal/terms", to: "legal_documents#terms", as: :terms_of_use, format: false
+    get "legal/privacy", to: "legal_documents#privacy", as: :privacy_notice, format: false
+    get "legal/:document", to: "legal_documents#not_found", format: false
+  end
 
   root "home#show"
 end

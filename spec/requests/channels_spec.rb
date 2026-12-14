@@ -9,7 +9,7 @@ RSpec.describe "Channel creation", type: :request do
     post access_path, params: { email: "#{username}@example.test" }
     otp = ActionMailer::Base.deliveries.last.body.decoded[/\b[0-9]{6}\b/]
     post verify_access_path, params: { otp: }
-    post onboarding_path, params: LegalDocument.current_versions.merge(username:, age_confirmation: "yes", agreement: "yes")
+    post onboarding_path, params: LegalAcceptance::CURRENT_VERSIONS.merge(username:, age_confirmation: "yes", agreement: "yes")
     expect(response).to redirect_to(member_path)
     User.find_by!(username:)
   end

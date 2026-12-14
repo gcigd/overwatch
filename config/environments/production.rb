@@ -1,5 +1,4 @@
 require "active_support/core_ext/integer/time"
-require_relative "../../lib/overwatch/production_access"
 
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
@@ -24,22 +23,17 @@ Rails.application.configure do
 
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
   config.force_ssl = true
-  config.session_store :cookie_store, key: "_overwatch_session", secure: true, httponly: true, same_site: :lax
 
-  access = Overwatch::ProductionAccess.new(ENV, legal_directory: Rails.root.join("config/legal_published/en"), today: Date.current)
-  config.x.lumetral.published_documents = access.documents
-  config.x.lumetral.participation_open = access.open?
+  config.x.lumetral.participation_open = ENV["LUMETRAL_PARTICIPATION_OPEN"] == "1"
   config.x.lumetral.trust_heroku_router = ENV["DYNO"].present?
-  config.x.lumetral.access_from = Overwatch::ProductionAccess::SENDER
-  config.action_mailer.perform_deliveries = access.open?
-  if access.open?
-    config.action_mailer.delivery_method = :smtp
-    config.action_mailer.smtp_settings = access.smtp_settings
-    config.action_mailer.raise_delivery_errors = true
-  end
-  config.after_initialize do
-    access.diagnostics.each { |message| Rails.logger.warn("Lumetral launch configuration: #{message}") }
-  end
+
+  config.action_mailer.default_options = { from: "noreply@lumetral.com" }
+  config.action_mailer.smtp_settings = {
+    address: ENV["LUMETRAL_MAILGUN_SMTP_HOST"], port: 587, domain: "lumetral.com",
+    user_name: ENV["LUMETRAL_MAILGUN_SMTP_USERNAME"], password: ENV["LUMETRAL_MAILGUN_SMTP_PASSWORD"],
+    authentication: :plain, enable_starttls: true, enable_starttls_auto: false,
+    openssl_verify_mode: "peer", open_timeout: 5, read_timeout: 5
+  }
 
   # Skip http-to-https redirect for the default health check endpoint.
   # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
