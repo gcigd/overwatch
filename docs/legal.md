@@ -8,8 +8,8 @@ The versioned JSON in `config/legal_drafts/en` preserves the source text.
 `LegalDocument.current_versions` returns the server's current version for each
 document key. The reader, footer, and new-account form use the same selected
 pair. The server checks both submitted versions again before recording consent.
-When a legal text changes, preserve the previous snapshot and assign a new
-version to the affected document.
+When published legal text changes, preserve the previous snapshot and assign a
+new version to the affected document.
 
 ## Values needed for publication
 
@@ -20,9 +20,11 @@ version to the affected document.
 | Processing regions | Privacy Notice | Example Region (synthetic) | Confirm the actual regions for each service described, including Mailgun |
 | Domain and contact | Both | `lumetral.example` and `contact@lumetral.example` | Confirm the public domain and working contact mailbox |
 
-The production candidate is `config/legal_published/en/lumetral-v1.json`. Its
-English body comes from the OverwatchJS checkout at
-[`f9a530d`](https://github.com/gcigd/overwatchjs/tree/f9a530d08029f960139be63b1c0ef48dd850cc93/src/server/legal/drafts).
+The production candidate is `config/legal_published/en/lumetral-v1.json`.
+It adapts the English copy from the OverwatchJS checkout at
+[`f9a530d`](https://github.com/gcigd/overwatchjs/tree/f9a530d08029f960139be63b1c0ef48dd850cc93/src/server/legal/drafts)
+to the initial Rails release, which covers public reading, email access and
+registration, channel creation and membership, and text posts.
 Fill the operator marker in both texts, the processing-region marker in Privacy
 Notice, and both `effectiveDate` fields as `YYYY-MM-DD`. Confirm `domain` and
 `contact` against the actual service and approved text. Keep the original local
