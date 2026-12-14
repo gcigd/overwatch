@@ -7,7 +7,7 @@ RSpec.describe User, type: :model do
   end
 
   def build_acceptances
-    LegalDocument.current_versions.each do |document, version|
+    LegalAcceptance::CURRENT_VERSIONS.each do |document, version|
       user.legal_acceptances.build(document:, version:, accepted_at: now)
     end
   end

@@ -1,18 +1,11 @@
 class LegalDocumentsController < ApplicationController
-  after_action :verify_authorized
-  rescue_from Pundit::NotAuthorizedError, with: :hide_draft
-
-  def show
-    authorize LegalDocument, :show?
-    @documents = LegalDocument.current_documents
-    @document = @documents[request.path_parameters.fetch(:document)]
-
-    render :not_found, status: :not_found unless @document
+  def terms
   end
 
-  private
+  def privacy
+  end
 
-  def hide_draft
-    head :not_found
+  def not_found
+    render :not_found, status: :not_found
   end
 end

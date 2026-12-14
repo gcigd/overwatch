@@ -19,7 +19,7 @@ class User < ApplicationRecord
   private
 
   def accepted_current_documents
-    expected = LegalDocument.current_versions
+    expected = LegalAcceptance::CURRENT_VERSIONS
     submitted = legal_acceptances.to_h { |acceptance| [ acceptance.document, acceptance.version ] }
 
     unless legal_acceptances.size == expected.size && submitted == expected

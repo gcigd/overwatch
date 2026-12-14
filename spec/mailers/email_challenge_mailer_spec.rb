@@ -13,6 +13,7 @@ RSpec.describe EmailChallengeMailer, type: :mailer do
     end.to change(ActionMailer::Base.deliveries, :size).by(1)
 
     message = ActionMailer::Base.deliveries.last
+    expect(message.from).to eq(["access@example.test"])
     expect(message.to).to eq([address])
     expect(message.subject).to eq("Your Lumetral access code")
     expect(message.body.decoded).to include("Your Lumetral access code is #{otp}", "10 minutes")

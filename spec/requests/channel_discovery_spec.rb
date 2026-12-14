@@ -74,7 +74,7 @@ RSpec.describe "Channel discovery and membership", type: :request do
   end
 
   it "keeps the public views available when access is locally disabled" do
-    allow(Rails.env).to receive(:local?).and_return(false)
+    allow(Rails.configuration.x.lumetral).to receive(:participation_open).and_return(false)
     get channels_path
     expect(response).to have_http_status(:ok)
     expect(response.body).not_to include("Create channel")
@@ -195,7 +195,7 @@ RSpec.describe "Channel discovery and membership", type: :request do
     submit_access_code(email)
     expect(response).to redirect_to(onboarding_path)
 
-    post onboarding_path, params: LegalDocument.current_versions.merge(
+    post onboarding_path, params: LegalAcceptance::CURRENT_VERSIONS.merge(
       username: "new_discovery_reader", age_confirmation: "yes", agreement: "yes"
     )
     expect(response).to redirect_to(channel_path(channel.slug))
@@ -213,7 +213,7 @@ RSpec.describe "Channel discovery and membership", type: :request do
   it "limits the access destination to a channel slug" do
     get access_path(channel: "https://example.test/")
     submit_access_code("no_redirect@example.test")
-    post onboarding_path, params: LegalDocument.current_versions.merge(
+    post onboarding_path, params: LegalAcceptance::CURRENT_VERSIONS.merge(
       username: "no_redirect", age_confirmation: "yes", agreement: "yes"
     )
     expect(response).to redirect_to(member_path)

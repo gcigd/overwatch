@@ -117,7 +117,7 @@ RSpec.describe "Text publications", type: :request do
       email = "renewal_writer@example.test"
       enter_access_code(email)
       follow_redirect!
-      post onboarding_path, params: LegalDocument.current_versions.merge(
+      post onboarding_path, params: LegalAcceptance::CURRENT_VERSIONS.merge(
         username: "renewal_writer", age_confirmation: "yes", agreement: "yes", authenticity_token: form_token
       ), headers: same_origin
       writer = User.find_by!(username: "renewal_writer")

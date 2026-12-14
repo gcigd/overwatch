@@ -21,11 +21,19 @@ Rails.application.configure do
   # Enable serving of images, stylesheets, and JavaScripts from an asset server.
   # config.asset_host = "http://assets.example.com"
 
-  # Assume all access to the app is happening through a SSL-terminating reverse proxy.
-  config.assume_ssl = true
-
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
   config.force_ssl = true
+
+  config.x.lumetral.participation_open = ENV["LUMETRAL_PARTICIPATION_OPEN"] == "1"
+  config.x.lumetral.trust_heroku_router = ENV["DYNO"].present?
+
+  config.action_mailer.default_options = { from: "noreply@lumetral.com" }
+  config.action_mailer.smtp_settings = {
+    address: ENV["LUMETRAL_MAILGUN_SMTP_HOST"], port: 587, domain: "lumetral.com",
+    user_name: ENV["LUMETRAL_MAILGUN_SMTP_USERNAME"], password: ENV["LUMETRAL_MAILGUN_SMTP_PASSWORD"],
+    authentication: :plain, enable_starttls: true, enable_starttls_auto: false,
+    openssl_verify_mode: "peer", open_timeout: 5, read_timeout: 5
+  }
 
   # Skip http-to-https redirect for the default health check endpoint.
   # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }

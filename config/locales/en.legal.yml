@@ -7,7 +7,6 @@ en:
       privacy: "Privacy Notice"
     related_document: "Related document"
     back_home: "Back to home"
-    review_notice: "Test document for local development with synthetic details. Not approved for production or as definitive legal text."
-    version: "Test version: %{version}"
+    version: "Version: %{version}"
     not_found_title: "We couldn’t find this page."
     not_found_description: "Check the address or return home."

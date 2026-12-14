@@ -54,10 +54,11 @@
           <%= t("access.agreement") %>
         </label>
         <ul class="space-y-4">
-          <% LegalDocument.current_versions.each do |document, version| %>
+          <% { "terms" => terms_of_use_path, "privacy" => privacy_notice_path }.each do |document, url| %>
+            <% version = LegalAcceptance::CURRENT_VERSIONS.fetch(document) %>
             <li class="space-y-1">
               <%= form.hidden_field document, value: version %>
-              <%= link_to t("legal.document_names.#{document}"), legal_document_path(document),
+              <%= link_to t("legal.document_names.#{document}"), url,
                 target: "_blank", rel: "noopener", class: "inline-block text-sm font-medium underline underline-offset-4" %>
               <p class="text-xs leading-5 text-muted-foreground"><%= t("legal.version", version:) %></p>
             </li>

@@ -18,8 +18,8 @@ class EmailChallenge < ApplicationRecord
   end
 
   class << self
-    def request_code(address)
-      return :limited unless consume_local_attempt("ip_send", IP_SEND_LIMIT)
+    def request_code(address, client_address: nil)
+      return :limited unless consume_network_attempt("ip_send", IP_SEND_LIMIT, client_address)
 
       email = normalize_email(address)
       return :invalid unless email
@@ -42,8 +42,8 @@ class EmailChallenge < ApplicationRecord
       end
     end
 
-    def verify_code(token, otp)
-      return :limited unless consume_local_attempt("ip_verify", IP_VERIFY_LIMIT)
+    def verify_code(token, otp, client_address: nil)
+      return :limited unless consume_network_attempt("ip_verify", IP_VERIFY_LIMIT, client_address)
       challenge = pending_challenge(token)
       return :invalid unless challenge
 
@@ -70,7 +70,7 @@ class EmailChallenge < ApplicationRecord
       pending_challenge(token)&.email
     end
 
-    def resend_available_at(token)
+    def resend_available_at(token, client_address: nil)
       challenge = pending_challenge(token)
       return unless challenge
 
@@ -78,7 +78,7 @@ class EmailChallenge < ApplicationRecord
       limits = [
         ["email_send", challenge.email_key, SEND_LIMIT, RESEND_SPACING],
         ["email_failure", challenge.email_key, FAILURE_LIMIT, 0],
-        ["ip_send", LOCAL_LIMIT_SUBJECT, IP_SEND_LIMIT, 0]
+        ["ip_send", network_subject(client_address), IP_SEND_LIMIT, 0]
       ]
       deadlines = limits.filter_map do |operation, subject_key, maximum, spacing|
         EmailChallengeLimit.find_by(operation:, subject_key:)&.next_available_at(maximum, now, spacing:)
@@ -119,15 +119,18 @@ class EmailChallenge < ApplicationRecord
       pending.find_by(challenge_key: digest("challenge", token))
     end
 
-    def consume_local_attempt(operation, maximum)
-      # The local flow has no trusted proxy and uses one conservative IP bucket.
-      EmailChallengeLimit.with_bucket(operation, LOCAL_LIMIT_SUBJECT) do |bucket|
+    def consume_network_attempt(operation, maximum, client_address)
+      EmailChallengeLimit.with_bucket(operation, network_subject(client_address)) do |bucket|
         now = Time.current
         next false unless bucket.available?(maximum, now)
 
         bucket.consume!(now)
         true
       end
+    end
+
+    def network_subject(client_address)
+      client_address ? digest("ip", client_address) : LOCAL_LIMIT_SUBJECT
     end
 
     def with_email_limits(email_key)

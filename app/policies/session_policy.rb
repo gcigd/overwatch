@@ -3,11 +3,14 @@ class SessionPolicy
   end
 
   def new?
-    Rails.env.local?
+    Rails.configuration.x.lumetral.participation_open
   end
 
   alias_method :create?, :new?
   alias_method :resend?, :new?
   alias_method :verify?, :new?
-  alias_method :destroy?, :new?
+
+  def destroy?
+    Rails.env.local? || Rails.env.production?
+  end
 end

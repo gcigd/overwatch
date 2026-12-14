@@ -28,7 +28,7 @@ en:
     username: "Username"
     username_help: "Permanent: 3–24 lowercase letters, digits or underscores; start with a letter. Reserved names are unavailable."
     agreement: "I accept the Terms of Use and Privacy Notice shown below."
-    agreement_help: "These draft documents are available for local review."
+    agreement_help: "Review both documents before creating your account."
     complete: "Create account"
     signed_in: "You are signed in"
     signed_in_help: "Your public identity is shown below. Your email remains private."

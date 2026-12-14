@@ -27,7 +27,7 @@ class SessionsController < ApplicationController
 
   def verify
     authorize :session
-    proof = EmailChallenge.verify_code(session[:challenge_token], request.request_parameters["otp"])
+    proof = EmailChallenge.verify_code(session[:challenge_token], request.request_parameters["otp"], client_address:)
     return render_access_error(proof, code_step: true) if proof.is_a?(Symbol)
 
     token = EmailChallenge.redeem(proof) do |challenge|
@@ -44,9 +44,9 @@ class SessionsController < ApplicationController
   def destroy
     authorize :session
     current_session&.delete
-    cookies.delete(:overwatch_access)
+    cookies.delete(:overwatch_access, secure: Rails.env.production? || request.ssl?, httponly: true, same_site: :lax)
     reset_session
-    redirect_to access_path, status: :see_other
+    redirect_to Rails.configuration.x.lumetral.participation_open ? access_path : root_path, status: :see_other
   end
 
   private
@@ -61,7 +61,7 @@ class SessionsController < ApplicationController
   end
 
   def send_code(email, code_step:)
-    result = EmailChallenge.request_code(email)
+    result = EmailChallenge.request_code(email, client_address:)
     return render_access_error(result, code_step:) if result.is_a?(Symbol)
 
     reset_access_session
@@ -84,6 +84,10 @@ class SessionsController < ApplicationController
   def set_resend_availability
     return unless @code_step
 
-    @resend_available_at = EmailChallenge.resend_available_at(session[:challenge_token])
+    @resend_available_at = EmailChallenge.resend_available_at(session[:challenge_token], client_address:)
+  end
+
+  def client_address
+    request.get_header("overwatch.router_client_address")
   end
 end

@@ -1,4 +1,5 @@
 require_relative "boot"
+require_relative "../lib/overwatch/heroku_request"
 
 require "rails"
 # Pick the frameworks you want:
@@ -25,12 +26,14 @@ module Overwatch
 
     # Action Mailer delivery logs can contain the entire access message.
     config.action_mailer.logger = nil
+    config.action_mailer.default_options = { from: "access@example.test" }
+    config.x.lumetral.participation_open = Rails.env.local?
+    config.x.lumetral.trust_heroku_router = false
 
     # Rails can log malformed request bodies before parameter filters run.
-    if Rails.env.local?
-      config.middleware.insert_before Rails::Rack::Logger, Rails::Rack::SilenceRequest,
-        path: %r{\A/+(?:email_challenges|en/+(?:access|onboarding|events/+create/+new))(?:[./]|\z)}
-    end
+    config.middleware.insert_before Rails::Rack::Logger, Rails::Rack::SilenceRequest,
+      path: %r{\A/+(?:email_challenges|en/+(?:access|onboarding|(?:channels|events)/+create/+new))(?:[./]|\z)}
+    config.middleware.insert_before 0, Overwatch::HerokuRequest
 
     initializer "overwatch.encryption_keys", before: "active_record_encryption.configuration" do |app|
       keys = app.config.active_record.encryption

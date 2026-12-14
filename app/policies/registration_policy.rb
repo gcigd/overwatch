@@ -4,7 +4,7 @@ class RegistrationPolicy
   end
 
   def new?
-    Rails.env.local? && @user.nil?
+    Rails.configuration.x.lumetral.participation_open && @user.nil?
   end
 
   alias_method :create?, :new?
