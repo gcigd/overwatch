@@ -57,6 +57,18 @@ RSpec.describe EmailChallenge, type: :model do
     end
   end
 
+  it "invalidates the original challenge when a replacement is sent" do
+    freeze_time do
+      token = described_class.request_code(email)
+      code = delivered_otp
+      travel EmailChallenge::RESEND_SPACING
+      replacement = described_class.request_code(email)
+      expect(described_class.verify_code(token, code)).to eq(:invalid)
+      proof = described_class.verify_code(replacement, delivered_otp)
+      expect(described_class.verified_email(proof)).to eq(email)
+    end
+  end
+
   it "invalidates the pending challenge after the fifth failure across a resend and window boundary" do
     freeze_time do
       token = described_class.request_code(email)

@@ -21,11 +21,6 @@ RSpec.describe ChannelPolicy do
     end
   end
 
-  it "keeps channel creation behind the participation gate" do
-    allow(Rails.configuration.x.lumetral).to receive(:participation_open).and_return(false)
-    expect(described_class.new(owner, channel).create?).to be(false)
-  end
-
   context "with an open channel" do
     let(:channel) { Channel.create!(owner:, name: "River Watch", description: "Water news", slug: "river-watch") }
 
@@ -46,13 +41,6 @@ RSpec.describe ChannelPolicy do
       expect(described_class.new(nil, channel).join?).to be(false)
       expect(described_class.new(User.new, channel).join?).to be(false)
       expect(described_class.new(owner, Channel.new).join?).to be(false)
-    end
-
-    it "keeps joins behind the access gate while leaving reads public" do
-      allow(Rails.configuration.x.lumetral).to receive(:participation_open).and_return(false)
-      policy = described_class.new(owner, channel)
-      expect(policy.join?).to be(false)
-      expect(policy.show?).to be(true)
     end
   end
 end

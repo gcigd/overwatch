@@ -13,6 +13,38 @@ class ApplicationController < ActionController::Base
 
   private
 
+  # Include error responses rendered by rescue_from in the request locale.
+  def process_action(...)
+    vary = response.headers["Vary"].to_s.split(",").map(&:strip)
+    unless vary.include?("*") || vary.any? { |header| header.casecmp?("Accept-Language") }
+      response.headers["Vary"] = (vary + ["Accept-Language"]).join(", ")
+    end
+    I18n.with_locale(browser_locale) { super }
+  end
+
+  def browser_locale
+    locales = I18n.available_locales.index_by { |locale| locale.to_s.downcase }
+    preferences = request.rack_request.accept_language
+    excluded = preferences.filter_map { |tag, quality| tag.downcase if quality.zero? }
+    preferences.sort_by.with_index { |(_, quality), index| [-quality, index] }.each do |tag, quality|
+      next unless quality.positive?
+
+      if tag == "*"
+        # Explicit preferences take precedence over the wildcard for those languages.
+        explicit = preferences.map { |language, _| language.downcase }
+        other = locales.except(*explicit).values.first
+        return other if other
+      else
+        tag = tag.downcase
+        return locales[tag] if locales.key?(tag)
+
+        language = tag.split("-").first
+        return locales[language] if locales.key?(language) && !excluded.include?(language)
+      end
+    end
+    I18n.default_locale
+  end
+
   def pundit_user
     current_user
   end

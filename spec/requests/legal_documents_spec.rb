@@ -2,14 +2,12 @@ require "rails_helper"
 
 RSpec.describe "Legal documents", type: :request do
   documents = {
-    "/en/legal/terms" => [ "Terms of Use", "/en/legal/privacy" ],
-    "/en/legal/privacy" => [ "Privacy Notice", "/en/legal/terms" ]
+    "/legal/terms" => [ "Terms of Use", "/legal/privacy" ],
+    "/legal/privacy" => [ "Privacy Notice", "/legal/terms" ]
   }
 
   documents.each do |path, (title, related_path)|
-    it "renders #{title} in English while participation is paused" do
-      allow(Rails.configuration.x.lumetral).to receive(:participation_open).and_return(false)
-
+    it "renders #{title} in English" do
       get path, params: { version: "obsolete", locale: "es", document: related_path },
         headers: { "Accept-Language" => "es-MX" }
 
@@ -18,6 +16,7 @@ RSpec.describe "Legal documents", type: :request do
       article = page.at_css("article")
       expect(page.at_css("html")["lang"]).to eq("en")
       expect(page.at_css("title").text).to eq(title)
+      expect(article["lang"]).to eq("en")
       expect(article.at_css("h1").text).to eq(title)
       expect(article.text.squish).to include("Version: #{LegalAcceptance::CURRENT_VERSION}", "Lumetral operates")
       expect(article.at_css("time[datetime='2026-12-13']").text).to eq("December 13, 2026")
@@ -38,7 +37,7 @@ RSpec.describe "Legal documents", type: :request do
   end
 
   it "returns a useful 404 for an unknown document" do
-    get "/en/legal/unknown"
+    get "/legal/unknown"
 
     expect(response).to have_http_status(:not_found)
     expect(response.body).to include("We couldn’t find this page.")

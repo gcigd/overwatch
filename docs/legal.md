@@ -2,7 +2,7 @@
 
 The [Terms of Use](../app/views/legal_documents/terms.html.erb) and
 [Privacy Notice](../app/views/legal_documents/privacy.html.erb) are English ERB
-pages at `/en/legal/terms` and `/en/legal/privacy`. The copy adapts the English
+pages at `/legal/terms` and `/legal/privacy`. The copy adapts the English
 OverwatchJS [drafts at `f9a530d`](https://github.com/gcigd/overwatchjs/tree/f9a530d08029f960139be63b1c0ef48dd850cc93/src/server/legal/drafts)
 to the initial Rails release. The historical Rails draft is kept in
 `config/legal_drafts/en`.

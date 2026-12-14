@@ -10,7 +10,7 @@ RSpec.describe PublicationPolicy do
   let(:channel) { Channel.create!(owner: author, name: "River Watch", description: "Water updates", slug: "river-watch") }
   let(:attributes) { { channel:, title: "River level", description: "Water updates", attempt_id: SecureRandom.uuid } }
 
-  it "allows only the signed-in author with current membership to publish locally" do
+  it "allows only the signed-in author with current membership to publish" do
     publication = Publication.new(author:, **attributes)
     expect(described_class.new(author, publication)).to be_create
     expect(described_class.new(nil, publication)).not_to be_create
@@ -18,14 +18,6 @@ RSpec.describe PublicationPolicy do
     expect(described_class.new(outsider, Publication.new(author: outsider, **attributes))).not_to be_create
 
     channel.channel_memberships.find_by!(user: author).destroy!
-    expect(described_class.new(author, publication)).not_to be_create
-  end
-
-  it "disables composition and publication when participation is closed" do
-    publication = Publication.new(author:, **attributes)
-    allow(Rails.configuration.x.lumetral).to receive(:participation_open).and_return(false)
-
-    expect(described_class.new(author, Publication)).not_to be_new
     expect(described_class.new(author, publication)).not_to be_create
   end
 

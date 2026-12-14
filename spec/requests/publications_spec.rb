@@ -346,7 +346,7 @@ RSpec.describe "Text publications", type: :request do
     published_at = Time.utc(2026, 12, 13, 10)
     travel_to(published_at) do
       publication = Publication.create!(attributes.merge(author:, title: "River <updates>"))
-      expect(publication_path(publication)).to eq("/en/events/#{publication.id}")
+      expect(publication_path(publication)).to eq("/events/#{publication.id}")
       get publication_path(publication)
       expect(response).to have_http_status(:ok)
       expect(response.headers["Cache-Control"]).to eq("no-store")
