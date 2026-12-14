@@ -15,7 +15,7 @@ class PublicationPolicy
   end
 
   def new?
-    Rails.configuration.x.lumetral.participation_open && @user&.persisted? == true
+    @user&.persisted? == true
   end
 
   def create?

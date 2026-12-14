@@ -24,7 +24,6 @@ Rails.application.configure do
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
   config.force_ssl = true
 
-  config.x.lumetral.participation_open = ENV["LUMETRAL_PARTICIPATION_OPEN"] == "1"
   config.x.lumetral.trust_heroku_router = ENV["DYNO"].present?
 
   config.action_mailer.default_options = { from: "noreply@lumetral.com" }

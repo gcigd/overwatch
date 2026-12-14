@@ -46,7 +46,7 @@ class SessionsController < ApplicationController
     current_session&.delete
     cookies.delete(:overwatch_access, secure: Rails.env.production? || request.ssl?, httponly: true, same_site: :lax)
     reset_session
-    redirect_to Rails.configuration.x.lumetral.participation_open ? access_path : root_path, status: :see_other
+    redirect_to access_path, status: :see_other
   end
 
   private

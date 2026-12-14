@@ -66,6 +66,59 @@ RSpec.describe "Passwordless access", type: :request do
     end
   end
 
+  it "rejects an expired code even if the browser still has the challenge" do
+    freeze_time do
+      post access_path, params: { email: }
+      travel EmailChallenge::LIFETIME
+      post verify_access_path, params: { otp: delivered_otp }
+      expect(response).to have_http_status(:unprocessable_content)
+      get onboarding_path
+      expect(response).to redirect_to(access_path)
+    end
+  end
+
+  it "reserves a failed delivery attempt and allows a retry after the cooldown" do
+    freeze_time do
+      allow(EmailChallengeMailer).to receive(:with).and_raise(IOError)
+      expect { post access_path, params: { email: } }.not_to change(EmailChallenge, :count)
+      expect(response).to have_http_status(:service_unavailable)
+
+      allow(EmailChallengeMailer).to receive(:with).and_call_original
+      post access_path, params: { email: }
+      expect(response).to have_http_status(:too_many_requests)
+      travel EmailChallenge::RESEND_SPACING
+      verify_email
+      expect(response).to redirect_to(onboarding_path)
+    end
+  end
+
+  it "keeps credentials and malformed sensitive form bodies out of request logs" do
+    allow(SecureRandom).to receive(:random_number).and_call_original
+    allow(SecureRandom).to receive(:random_number).with(1_000_000).and_return(10_203)
+    output = StringIO.new
+    log_capture = ActiveSupport::Logger.new(output)
+    Rails.logger.broadcast_to(log_capture)
+    Rails.logger.debug("Request log capture")
+
+    post access_path, params: { email: }
+    challenge_token = session[:challenge_token]
+    code = delivered_otp
+    post verify_access_path, params: { otp: code }
+    expect(response).to redirect_to(onboarding_path)
+    proof = session[:verification_token]
+    expect([challenge_token, proof]).to all(be_present)
+
+    [access_path, verify_access_path, onboarding_path,
+      create_channel_path, create_publication_path, "http://www.example.com//access//verify.json"].each do |path|
+      post path, params: '{"private":"malformed-private-body"', headers: { "CONTENT_TYPE" => "application/json" }
+      expect(response).to have_http_status(:bad_request), "POST #{path} returned #{response.status}"
+    end
+    expect(output.string).to include("Request log capture")
+    expect(output.string).not_to include(email, code, challenge_token, proof, "malformed-private-body")
+  ensure
+    Rails.logger.stop_broadcasting_to(log_capture)
+  end
+
   it "recovers from an incorrect code using the same browser challenge" do
     post access_path, params: { email: }
     follow_redirect!
@@ -165,7 +218,7 @@ RSpec.describe "Passwordless access", type: :request do
     expect(response.body).not_to include(email, delivered_otp)
     expect(response.headers["Cache-Control"]).to eq("no-store")
     form = Nokogiri::HTML5(response.body).at_css("form[action='#{onboarding_path}']")
-    expect(form.css("a[href^='/en/legal/']").map { |link| link["href"] }).to eq([terms_of_use_path, privacy_notice_path])
+    expect(form.css("a[href^='/legal/']").map { |link| link["href"] }).to eq([terms_of_use_path, privacy_notice_path])
     LegalAcceptance::CURRENT_VERSIONS.each do |document, version|
       expect(form.at_css("input[name='#{document}']")["value"]).to eq(version)
     end

@@ -4,6 +4,6 @@ class MemberPolicy
   end
 
   def show?
-    Rails.configuration.x.lumetral.participation_open && @user.present?
+    @user.present?
   end
 end

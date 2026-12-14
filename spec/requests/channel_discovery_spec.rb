@@ -67,17 +67,6 @@ RSpec.describe "Channel discovery and membership", type: :request do
     expect(response.headers["Cache-Control"]).to eq("no-store")
   end
 
-  it "keeps the public views available when access is locally disabled" do
-    allow(Rails.configuration.x.lumetral).to receive(:participation_open).and_return(false)
-    get channels_path
-    expect(response).to have_http_status(:ok)
-    expect(response.body).not_to include("Create channel")
-
-    get channel_path(channel.slug)
-    expect(response).to have_http_status(:ok)
-    expect(response.body).not_to include("Sign in to join", "Join channel")
-  end
-
   it "returns not found for a missing channel" do
     get channel_path("unlisted-channel")
     expect(response).to have_http_status(:not_found)

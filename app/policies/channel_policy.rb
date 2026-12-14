@@ -15,7 +15,7 @@ class ChannelPolicy
   end
 
   def create?
-    Rails.configuration.x.lumetral.participation_open && @user.present? && @user.persisted? && @channel.owner == @user
+    @user&.persisted? == true && @channel.owner == @user
   end
 
   alias_method :new?, :create?
@@ -25,6 +25,6 @@ class ChannelPolicy
   end
 
   def join?
-    Rails.configuration.x.lumetral.participation_open && @user&.persisted? == true && show?
+    @user&.persisted? == true && show?
   end
 end

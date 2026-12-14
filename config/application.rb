@@ -27,12 +27,13 @@ module Overwatch
     # Action Mailer delivery logs can contain the entire access message.
     config.action_mailer.logger = nil
     config.action_mailer.default_options = { from: "access@example.test" }
-    config.x.lumetral.participation_open = Rails.env.local?
+    config.i18n.available_locales = [:en]
+    config.i18n.default_locale = :en
     config.x.lumetral.trust_heroku_router = false
 
     # Rails can log malformed request bodies before parameter filters run.
     config.middleware.insert_before Rails::Rack::Logger, Rails::Rack::SilenceRequest,
-      path: %r{\A/+(?:email_challenges|en/+(?:access|onboarding|(?:channels|events)/+create/+new))(?:[./]|\z)}
+      path: %r{\A/+(?:access|onboarding|(?:channels|events)/+create/+new)(?:[./]|\z)}
     config.middleware.insert_before 0, Overwatch::HerokuRequest
 
     initializer "overwatch.encryption_keys", before: "active_record_encryption.configuration" do |app|

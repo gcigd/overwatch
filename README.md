@@ -18,7 +18,7 @@ docker-compose up
 
 Compose builds the Rails image on the first run and waits for PostgreSQL and Mailpit to be ready. Rails prepares the databases and serves the application at [http://localhost:3000](http://localhost:3000).
 
-Use a synthetic email address to request a code on the [sign-in page](http://localhost:3000/en/access). Open the [Mailpit inbox](http://localhost:8025) to read it.
+Use a synthetic email address to request a code on the [sign-in page](http://localhost:3000/access). Open the [Mailpit inbox](http://localhost:8025) to read it.
 
 To try code reloading, edit `app/controllers/home_controller.rb` and refresh the page. The source code is mounted in the container, and Rails detects changes on the next request.
 
@@ -64,13 +64,11 @@ Use a Cedar app with the Ruby buildpack (`heroku/ruby`). Attach Heroku Postgres 
 
 A push to the Heroku Git remote builds the application with the Ruby version and dependencies locked in `Gemfile.lock`. The `Procfile` runs `bin/rails db:migrate` during the release phase and starts Puma on the `PORT` assigned by Heroku. Verify the deployment at `/up`.
 
-## Configure production participation on Heroku
+## Configure production email on Heroku
 
-The default production mode serves public reads. Finish and approve the
-[legal pages](docs/legal.md) before deploying the release. After verifying
-Mailgun, set `LUMETRAL_PARTICIPATION_OPEN=1` to enable access, registration,
-channel creation, joining, and publishing. The legal pages and sign-out for
-existing sessions remain available during a pause.
+Access, registration, channel membership, and publishing are enabled in every
+environment. Finish and approve the [legal pages](docs/legal.md) and verify
+Mailgun delivery before deploying the release.
 
 Supply `LUMETRAL_MAILGUN_SMTP_HOST` for the sending domain's Mailgun region
 (`smtp.mailgun.org`, `smtp.eu.mailgun.org`, or `smtp.au.mailgun.org`), and set
@@ -84,8 +82,10 @@ Rails redirects HTTP to HTTPS using the protocol set by that router.
 The rate limiter uses the final client address appended by that router and keeps
 the existing independent limits by email. Invalid or missing router addresses
 share a conservative bucket. Run the release checks using two controlled
-clients and deliver a one-time code to a controlled inbox before opening.
+clients and deliver a one-time code to a controlled inbox as part of release verification.
 
 ## Project language
+
+Product URLs are shared across languages. Rails selects a configured locale for each request using the browser’s `Accept-Language` header. English is the current supported language and the default.
 
 English is the canonical language for this project. Use English for source code identifiers and comments, documentation, application text, commit messages, and pull requests.

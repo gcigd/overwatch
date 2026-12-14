@@ -32,7 +32,7 @@
         <%= form.submit t("channels.join"), class: "auth-button auth-primary disabled:cursor-not-allowed disabled:opacity-50",
           data: { channel_form_target: "submit" } %>
       <% end %>
-    <% elsif policy(:session).new? %>
+    <% else %>
       <%= link_to t("channels.access_to_join"), access_path(channel: @channel.slug), class: "auth-button auth-primary" %>
     <% end %>
   </div>
