@@ -15,20 +15,41 @@ RSpec.describe "Browser language", type: :request do
     end
   end
 
-  it "uses the highest-priority supported language for just this request" do
-    # Enable a second locale only in this example so selection is observable.
-    original_locales = I18n.available_locales
-    I18n.available_locales = [:en, :es]
-    get terms_of_use_path, headers: { "Accept-Language" => "en;q=0.4, fr, es-MX;q=0.9" }
-    expect(page_language).to eq("es")
-    expect(Nokogiri::HTML5(response.body).at_css("article")["lang"]).to eq("en")
-    expect(I18n.locale).to eq(:en)
+  context "with additional languages available" do
+    around do |example|
+      original_locales = I18n.available_locales
+      I18n.available_locales = [:en, :es, :zh, :"zh-Hant"]
+      example.run
+    ensure
+      I18n.available_locales = original_locales
+    end
 
-    get terms_of_use_path, headers: { "Accept-Language" => "es;q=0, en-GB" }
-    expect(page_language).to eq("en")
-    get terms_of_use_path
-    expect(page_language).to eq("en")
-  ensure
-    I18n.available_locales = original_locales
+    it "uses the highest-priority supported language for just this request" do
+      get terms_of_use_path, headers: { "Accept-Language" => "en;q=0.4, fr, es-MX;q=0.9" }
+      expect(page_language).to eq("es")
+      expect(Nokogiri::HTML5(response.body).at_css("article")["lang"]).to eq("en")
+      expect(I18n.locale).to eq(:en)
+
+      get terms_of_use_path, headers: { "Accept-Language" => "es;q=0, en-GB" }
+      expect(page_language).to eq("en")
+      get terms_of_use_path
+      expect(page_language).to eq("en")
+    end
+
+    it "respects uppercase quality parameters, including zero" do
+      get terms_of_use_path, headers: { "Accept-Language" => "es;Q=0, en;q=0.8" }
+      expect(page_language).to eq("en")
+
+      get terms_of_use_path, headers: { "Accept-Language" => "en;Q=0.4, es;q=0.8" }
+      expect(page_language).to eq("es")
+    end
+
+    it "selects the closest supported parent before trying the next preference" do
+      get terms_of_use_path, headers: { "Accept-Language" => "zh-Hant-TW, en;q=0.2" }
+      expect(page_language).to eq("zh-Hant")
+
+      get terms_of_use_path, headers: { "Accept-Language" => "zh-Hant-TW, zh-Hant;q=0, en;q=0.2" }
+      expect(page_language).to eq("zh")
+    end
   end
 end

@@ -24,22 +24,21 @@ class ApplicationController < ActionController::Base
 
   def browser_locale
     locales = I18n.available_locales.index_by { |locale| locale.to_s.downcase }
-    preferences = request.rack_request.accept_language
-    excluded = preferences.filter_map { |tag, quality| tag.downcase if quality.zero? }
+    preferences = Rack::Utils.q_values(request.accept_language.to_s.downcase)
+    excluded = preferences.filter_map { |tag, quality| tag if quality.zero? }
+    # Prefer the most specific configured match (zh-Hant before zh for zh-Hant-TW).
+    supported = (locales.keys - excluded).sort_by { |tag| -tag.length }
     preferences.sort_by.with_index { |(_, quality), index| [-quality, index] }.each do |tag, quality|
-      next unless quality.positive?
+      next unless tag.present? && quality.positive?
 
       if tag == "*"
         # Explicit preferences take precedence over the wildcard for those languages.
-        explicit = preferences.map { |language, _| language.downcase }
+        explicit = preferences.map(&:first)
         other = locales.except(*explicit).values.first
         return other if other
       else
-        tag = tag.downcase
-        return locales[tag] if locales.key?(tag)
-
-        language = tag.split("-").first
-        return locales[language] if locales.key?(language) && !excluded.include?(language)
+        match = supported.find { |language| tag == language || tag.start_with?("#{language}-") }
+        return locales[match] if match
       end
     end
     I18n.default_locale
