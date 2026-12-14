@@ -9,12 +9,6 @@ RSpec.describe "Channel discovery and membership", type: :request do
   let(:reader) { create_channel_user("discovery_reader") }
   let(:channel) { Channel.create!(owner:, name: "River Watch", description: "Water <updates>", slug: "river-watch") }
 
-  def session_cookie_for(user)
-    jar = ActionDispatch::Request.new(Rails.application.env_config).cookie_jar
-    jar.encrypted[:overwatch_access] = Session.issue!(user)
-    jar[:overwatch_access]
-  end
-
   def submit_access_code(email)
     post access_path, params: { email: }
     code = ActionMailer::Base.deliveries.last.body.decoded[/\b[0-9]{6}\b/]

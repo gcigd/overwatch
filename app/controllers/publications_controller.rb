@@ -9,9 +9,11 @@ class PublicationsController < ApplicationController
   def new
     authorize Publication
     @publication = current_user.publications.build(attempt_id: SecureRandom.uuid)
-    @publication.channel = member_channels.find_by(slug: params.permit(:channel)[:channel])
-    @origin_channel = @publication.channel&.slug
-    render_composer
+    @channels = member_channels
+    slug = params.permit(:channel)[:channel]
+    origin = @channels.find { |channel| channel.slug == slug }
+    @origin_channel = origin&.slug
+    @publication.channel = origin || (@channels.first if @channels.one?)
   end
 
   def create
@@ -122,12 +124,11 @@ class PublicationsController < ApplicationController
   end
 
   def member_channels
-    current_user.channels.order(:name, :id)
+    current_user.channels.select(:id, :name, :slug).order(:name, :id).to_a
   end
 
-  def render_composer(status: :ok)
-    @channels = current_user ? member_channels.to_a : []
-    @publication.channel = @channels.first if @publication.channel_id.nil? && @channels.one? && status == :ok
+  def render_composer(status:)
+    @channels = current_user ? member_channels : []
     render :new, status:
   rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed
     raise unless @submitted_publication_fields

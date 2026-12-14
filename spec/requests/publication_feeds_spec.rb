@@ -133,6 +133,37 @@ RSpec.describe "Public publication feeds", type: :request do
     end
   end
 
+  it "renders the feed retry when the signed-in account cannot be loaded" do
+    cookies[:overwatch_access] = session_cookie_for(author)
+    allow_any_instance_of(Session).to receive(:user).and_raise(ActiveRecord::ConnectionNotEstablished)
+
+    get root_path
+    expect(response).to have_http_status(:service_unavailable)
+    expect(page.at_css("main a[href='#{root_path}']").text).to eq("Try again")
+
+    allow_any_instance_of(Session).to receive(:user).and_call_original
+    get root_path
+    expect(response).to have_http_status(:ok)
+    expect(page.at_css("header a[href='#{member_path}']")).to be_present
+  end
+
+  it "retries a later channel page at the same position after the channel lookup fails" do
+    26.times { |index| publish(channel:, title: "Update #{index}") }
+    get channel_path(channel.slug)
+    next_path = page.at_css("a[rel=next]")["href"]
+    allow(Channel).to receive(:all).and_raise(ActiveRecord::ConnectionNotEstablished)
+
+    get next_path
+    expect(response).to have_http_status(:service_unavailable)
+    retry_link = page.at_css("main a.auth-outline")
+    expect(retry_link["href"]).to eq(next_path)
+
+    allow(Channel).to receive(:all).and_call_original
+    get retry_link["href"]
+    expect(response).to have_http_status(:ok)
+    expect(listed_publications).to eq([publication_path(Publication.recent_first.last)])
+  end
+
   it "offers a contextual retry when reading a public publication fails" do
     publication = publish(channel:, title: "Visible update")
     detail_path = publication_path(publication)

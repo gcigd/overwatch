@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class LegalAcceptance < ApplicationRecord
-  CURRENT_VERSION = "lumetral-v1"
+  CURRENT_VERSION = "lumetral-v2"
   CURRENT_VERSIONS = { "terms" => CURRENT_VERSION, "privacy" => CURRENT_VERSION }.freeze
 
   belongs_to :user

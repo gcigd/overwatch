@@ -2,11 +2,11 @@ require "rails_helper"
 
 RSpec.describe "Legal documents", type: :request do
   documents = {
-    "/en/legal/terms" => [ "Terms of Use", "[legal name of the responsible person or entity]", "/en/legal/privacy" ],
-    "/en/legal/privacy" => [ "Privacy Notice", "[Legal name of the responsible person or entity]", "/en/legal/terms" ]
+    "/en/legal/terms" => [ "Terms of Use", "/en/legal/privacy" ],
+    "/en/legal/privacy" => [ "Privacy Notice", "/en/legal/terms" ]
   }
 
-  documents.each do |path, (title, operator_marker, related_path)|
+  documents.each do |path, (title, related_path)|
     it "renders #{title} in English while participation is paused" do
       allow(Rails.configuration.x.lumetral).to receive(:participation_open).and_return(false)
 
@@ -19,21 +19,22 @@ RSpec.describe "Legal documents", type: :request do
       expect(page.at_css("html")["lang"]).to eq("en")
       expect(page.at_css("title").text).to eq(title)
       expect(article.at_css("h1").text).to eq(title)
-      expect(article.text.squish).to include("Version: #{LegalAcceptance::CURRENT_VERSION}",
-        operator_marker, "Effective date The date this final version is published.")
-      expect(article.text).not_to include("obsolete")
+      expect(article.text.squish).to include("Version: #{LegalAcceptance::CURRENT_VERSION}", "Lumetral operates")
+      expect(article.at_css("time[datetime='2026-12-13']").text).to eq("December 13, 2026")
+      expect(article.text).not_to include("obsolete", "The date this final version is published.")
+      expect(article.text).not_to match(/\[[^\]]+\]/)
       expect(article.at_css('a[href="mailto:contacto@lumetral.com"]')).to be_present
       expect(article.at_css("nav a[href='#{related_path}']")).to be_present
       expect(page.css("footer nav a").map { |link| link["href"] }).to eq(documents.keys)
     end
   end
 
-  it "renders the processing regions marker and structured privacy lists" do
+  it "describes the hosting region and lists the providers in the privacy notice" do
     get privacy_notice_path
 
     article = Nokogiri::HTML5(response.body).at_css("article")
     expect(article.css("section ul li")).not_to be_empty
-    expect(article.text.squish).to include("[Specify the actual regions for the application, database, backups and email.]")
+    expect(article.text.squish).to include("Heroku’s United States region", "Mailgun")
   end
 
   it "returns a useful 404 for an unknown document" do

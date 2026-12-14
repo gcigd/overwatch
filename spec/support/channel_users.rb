@@ -1,4 +1,10 @@
 module ChannelUsers
+  def session_cookie_for(user)
+    jar = ActionDispatch::Request.new(Rails.application.env_config).cookie_jar
+    jar.encrypted[:overwatch_access] = Session.issue!(user)
+    jar[:overwatch_access]
+  end
+
   def create_channel_user(username)
     now = Time.current
     email = "#{username}@example.test"

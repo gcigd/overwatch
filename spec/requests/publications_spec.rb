@@ -12,12 +12,6 @@ RSpec.describe "Text publications", type: :request do
   let(:attempt_id) { SecureRandom.uuid }
   let(:attributes) { { channel_id: channel.id, attempt_id:, title: "River level", description: "Water is rising.\nStay on the path." } }
 
-  def session_cookie_for(user)
-    jar = ActionDispatch::Request.new(Rails.application.env_config).cookie_jar
-    jar.encrypted[:overwatch_access] = Session.issue!(user)
-    jar[:overwatch_access]
-  end
-
   def submit(attributes, **options)
     post create_publication_path, params: { publication: attributes, **options }
   end
@@ -53,6 +47,37 @@ RSpec.describe "Text publications", type: :request do
     get new_publication_path
     expect(page.at_css("input[name='publication[attempt_id]']")["value"]).not_to eq(attempt)
     expect(cancel_path).to eq(root_path)
+  end
+
+  it "selects the only membership when opening a new draft" do
+    channel
+    cookies[:overwatch_access] = session_cookie_for(author)
+
+    get new_publication_path
+    expect(page.at_css("input[type=hidden][name='publication[channel_id]']")["value"]).to eq(channel.id.to_s)
+    expect(cancel_path).to eq(root_path)
+  end
+
+  it "requires an explicit channel choice when the draft's destination is unavailable to the current account" do
+    replacement = Channel.create!(owner: outsider, name: "Other group", description: "Other news", slug: "other-group")
+    cookies[:overwatch_access] = session_cookie_for(outsider)
+
+    expect { submit(attributes) }.not_to change(Publication, :count)
+    expect(response).to have_http_status(:forbidden)
+    choices = page.css("input[name='publication[channel_id]']")
+    expect(choices.size).to eq(1)
+    expect(choices.first["type"]).to eq("radio")
+    expect(choices.first["value"]).to eq(replacement.id.to_s)
+    expect(choices.first.key?("required")).to be(true)
+    expect(choices.first.key?("checked")).to be(false)
+    expect(page.at_css("input[name='publication[attempt_id]']")["value"]).to eq(attempt_id)
+    expect(page.at_css("textarea").text).to eq(attributes[:description])
+
+    expect { submit(attributes.except(:channel_id)) }.not_to change(Publication, :count)
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(page.css("input[name='publication[channel_id]'][checked]")).to be_empty
+    expect { submit(attributes.merge(channel_id: replacement.id)) }.to change(Publication, :count).by(1)
+    expect(Publication.sole).to have_attributes(channel: replacement, attempt_id:)
   end
 
   it "shows a useful empty state to accounts without a membership" do
