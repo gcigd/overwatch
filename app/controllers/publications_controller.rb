@@ -10,6 +10,7 @@ class PublicationsController < ApplicationController
     authorize Publication
     @publication = current_user.publications.build(attempt_id: SecureRandom.uuid)
     @publication.channel = member_channels.find_by(slug: params.permit(:channel)[:channel])
+    @origin_channel = @publication.channel&.slug
     render_composer
   end
 
@@ -18,19 +19,29 @@ class PublicationsController < ApplicationController
     authorize Publication, :new?
 
     # The account lock serializes a logical attempt even when the channel changes.
-    current_user.with_lock do
+    outcome = current_user.with_lock do
       original = current_user.publications.find_by(attempt_id: @publication.attempt_id)
       if original
         replay(original)
       elsif @publication.valid?
         publish
       else
-        render_composer(status: :unprocessable_content)
+        :unprocessable_content
       end
     end
+
+    if outcome.is_a?(Publication)
+      redirect_to publication_path(outcome), status: :see_other
+    else
+      render_composer(status: outcome)
+    end
   rescue ActiveRecord::Deadlocked, ActiveRecord::LockWaitTimeout
+    return render_unavailable_composer unless @publication
+
     @publication.errors.add(:base, :temporarily_unavailable)
     render_composer(status: :service_unavailable)
+  rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed
+    render_unavailable_composer
   end
 
   def show
@@ -45,8 +56,10 @@ class PublicationsController < ApplicationController
   private
 
   def submitted_publication
-    attributes = params.expect(publication: [:title, :description, :channel_id, :attempt_id])
-    Publication.new(attributes.merge(author: current_user))
+    slug = params[:origin_channel]
+    @origin_channel = slug if Channel.valid_slug?(slug)
+    @submitted_publication_fields = params.expect(publication: [:title, :description, :channel_id, :attempt_id])
+    Publication.new(@submitted_publication_fields.merge(author: current_user))
   end
 
   def recover_composer(error)
@@ -61,6 +74,15 @@ class PublicationsController < ApplicationController
       @session_required = true
       render_composer(status: :unauthorized)
     end
+  rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed
+    render_unavailable_composer
+  end
+
+  def render_unavailable_composer
+    @current_session = nil
+    @publication = nil
+    skip_authorization
+    render :new, status: :service_unavailable
   end
 
   def publish
@@ -68,25 +90,23 @@ class PublicationsController < ApplicationController
     if PublicationContactWarning.detected?(@publication) &&
         (params[:confirmed] != "yes" || !PublicationContactWarning.confirmed?(@publication, params[:confirmation_token].to_s))
       @confirmation_token = PublicationContactWarning.issue(@publication)
-      render_composer(status: :unprocessable_content)
+      :unprocessable_content
     else
       # Keep the verified membership through the insert.
       membership = current_user.channel_memberships.lock.find_by(channel_id: @publication.channel_id)
       raise Pundit::NotAuthorizedError unless membership
 
       @publication.save!
-      redirect_to publication_path(@publication), status: :see_other
+      @publication
     end
   end
 
   def replay(original)
-    if original.content_digest == @publication.composition_digest
-      redirect_to publication_path(original), status: :see_other
-    else
-      @attempt_conflict = true
-      @publication.errors.add(:base, :attempt_conflict)
-      render_composer(status: :conflict)
-    end
+    return original if original.content_digest == @publication.composition_digest
+
+    @attempt_conflict = true
+    @publication.errors.add(:base, :attempt_conflict)
+    :conflict
   end
 
   def reject_composer
@@ -109,5 +129,9 @@ class PublicationsController < ApplicationController
     @channels = current_user ? member_channels.to_a : []
     @publication.channel = @channels.first if @publication.channel_id.nil? && @channels.one? && status == :ok
     render :new, status:
+  rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed
+    raise unless @submitted_publication_fields
+
+    render_unavailable_composer
   end
 end

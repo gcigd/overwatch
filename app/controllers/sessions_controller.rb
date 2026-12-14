@@ -9,6 +9,7 @@ class SessionsController < ApplicationController
     return redirect_to onboarding_path if EmailChallenge.verified_access(session[:verification_token])
 
     @code_step = session[:challenge_token].present? && params[:restart] != "yes"
+    set_resend_availability
   end
 
   def create
@@ -52,9 +53,7 @@ class SessionsController < ApplicationController
 
   def remember_channel
     slug = params[:channel]
-    return unless slug.is_a?(String) && slug.length.between?(Channel::MIN_SLUG_LENGTH, Channel::MAX_SLUG_LENGTH)
-
-    session[:return_to_channel] = slug if Channel::SLUG_FORMAT.match?(slug)
+    session[:return_to_channel] = slug if Channel.valid_slug?(slug)
   end
 
   def redirect_signed_in
@@ -72,6 +71,7 @@ class SessionsController < ApplicationController
 
   def render_access_error(result, code_step:)
     @code_step = code_step
+    set_resend_availability
     @access_error, status = case result
     when :limited then [ :limited, :too_many_requests ]
     when :unavailable then [ :delivery_unavailable, :service_unavailable ]
@@ -79,5 +79,11 @@ class SessionsController < ApplicationController
       [ code_step ? :invalid_code : :invalid_email, :unprocessable_content ]
     end
     render :new, status:
+  end
+
+  def set_resend_availability
+    return unless @code_step
+
+    @resend_available_at = EmailChallenge.resend_available_at(session[:challenge_token])
   end
 end

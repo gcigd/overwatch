@@ -52,12 +52,30 @@ class ChannelsController < ApplicationController
   end
 
   def create
+    @submitted_channel_fields = params.expect(channel: [:name, :slug, :description])
     @channel = Channel.new(owner: current_user)
     authorize @channel
-    @channel.assign_attributes(params.expect(channel: [:name, :slug, :description]))
+    @channel.assign_attributes(@submitted_channel_fields)
+    save_channel
+  rescue ActiveRecord::Deadlocked, ActiveRecord::LockWaitTimeout
+    @channel&.errors&.add(:base, :creation_failed)
+    @current_session = nil unless @channel
+    skip_authorization unless @channel
+    render :new, status: :service_unavailable
+  rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed
+    @current_session = nil
+    @channel = nil
+    skip_authorization
+    render :new, status: :service_unavailable
+  end
 
+  private
+
+  def save_channel
     if @channel.save
-      redirect_to member_path, status: :see_other, flash: { channel_created: @channel.slug }
+      redirect_to channel_path(@channel.slug), status: :see_other, flash: { channel_created: @channel.slug }
+    elsif @channel.errors.of_kind?(:base, :creation_failed)
+      render :new, status: :service_unavailable
     else
       render :new, status: monthly_limit? ? :too_many_requests : :unprocessable_content
     end
@@ -68,14 +86,12 @@ class ChannelsController < ApplicationController
     render :new, status: :conflict
   end
 
-  private
-
   def load_channel
     @channel = policy_scope(Channel).includes(:owner).find_by!(slug: request.path_parameters.fetch(:slug))
   end
 
   def monthly_limit?
-    @channel.errors.of_kind?(:base, :monthly_limit)
+    @channel&.errors&.of_kind?(:base, :monthly_limit)
   end
   helper_method :monthly_limit?
 end

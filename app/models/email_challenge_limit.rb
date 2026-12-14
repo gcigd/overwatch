@@ -10,9 +10,13 @@ class EmailChallengeLimit < ApplicationRecord
 
   def available?(maximum, now, spacing: 0)
     update!(started_at: now, used: 0) if window_ended?(now)
-    return false if spacing.positive? && last_used_at && now < last_used_at + spacing
+    next_available_at(maximum, now, spacing:).nil?
+  end
 
-    used < maximum
+  def next_available_at(maximum, now, spacing: 0)
+    window_reset = started_at + WINDOW if used >= maximum && !window_ended?(now)
+    spacing_reset = last_used_at + spacing if spacing.positive? && last_used_at
+    [window_reset, spacing_reset].compact.select { |deadline| deadline > now }.max
   end
 
   def consume!(now)

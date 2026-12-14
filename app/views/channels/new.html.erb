@@ -2,56 +2,63 @@
 <% content_for :head do %>
   <%= javascript_importmap_tags %>
 <% end %>
-<% first_invalid = [:name, :slug, :description].find { |field| @channel.errors[field].any? } %>
+<% channel_fields = @channel || @submitted_channel_fields %>
+<% errors = @channel&.errors %>
+<% invalid_fields = errors&.attribute_names || [] %>
+<% first_invalid = [:name, :slug, :description].find { |field| invalid_fields.include?(field) } %>
 
 <section class="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
   <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl"><%= t("channels.create") %></h1>
   <p class="text-sm text-muted-foreground"><%= t("channels.quota_help") %></p>
 
-  <%= form_with model: @channel, url: create_channel_path, class: "auth-card",
+  <%= form_with model: (@channel || false), scope: :channel, url: create_channel_path, class: "auth-card",
     data: { controller: "channel-form", action: "submit->channel-form#submit pageshow@window->channel-form#restore",
       channel_form_pending_label_value: t("channels.creating") } do |form| %>
-    <% if @channel.errors[:base].any? %>
+    <% if !@channel %>
+      <p class="auth-error" role="alert" tabindex="-1" autofocus>
+        <%= t("activerecord.errors.models.channel.attributes.base.creation_failed") %>
+      </p>
+    <% elsif errors[:base].any? %>
       <div class="<%= monthly_limit? ? "rounded-md border border-border bg-accent px-4 py-3 text-sm" : "auth-error" %>"
            role="alert" tabindex="-1" autofocus>
         <% if monthly_limit? %>
           <p class="font-semibold"><%= t("channels.quota_title") %></p>
         <% end %>
-        <p><%= @channel.errors[:base].first %></p>
+        <p><%= errors[:base].first %></p>
       </div>
     <% end %>
 
     <div class="space-y-2">
       <%= form.label :name, t("channels.name"), class: "block text-sm font-medium" %>
-      <%= form.text_field :name, required: true, class: "auth-field", autofocus: first_invalid == :name,
-        aria: { invalid: ("true" if @channel.errors[:name].any?), describedby: ("name-error" if @channel.errors[:name].any?) } %>
-      <% if @channel.errors[:name].any? %>
-        <p id="name-error" class="text-sm text-red-800"><%= @channel.errors[:name].first %></p>
+      <%= form.text_field :name, value: channel_fields[:name], required: true, class: "auth-field", autofocus: first_invalid == :name,
+        aria: { invalid: ("true" if invalid_fields.include?(:name)), describedby: ("name-error" if invalid_fields.include?(:name)) } %>
+      <% if invalid_fields.include?(:name) %>
+        <p id="name-error" class="text-sm text-red-800"><%= errors[:name].first %></p>
       <% end %>
     </div>
 
     <div class="space-y-2">
       <%= form.label :slug, t("channels.slug"), class: "block text-sm font-medium" %>
-      <%= form.text_field :slug, required: true, minlength: Channel::MIN_SLUG_LENGTH, maxlength: Channel::MAX_SLUG_LENGTH,
+      <%= form.text_field :slug, value: channel_fields[:slug], required: true, minlength: Channel::MIN_SLUG_LENGTH, maxlength: Channel::MAX_SLUG_LENGTH,
         pattern: "[a-z][a-z0-9]*(-[a-z0-9]+)*", class: "auth-field", autofocus: first_invalid == :slug,
-        aria: { invalid: ("true" if @channel.errors[:slug].any?), describedby: @channel.errors[:slug].any? ? "slug-help slug-error" : "slug-help" } %>
+        aria: { invalid: ("true" if invalid_fields.include?(:slug)), describedby: invalid_fields.include?(:slug) ? "slug-help slug-error" : "slug-help" } %>
       <p id="slug-help" class="text-xs leading-5 text-muted-foreground"><%= t("channels.slug_help") %></p>
-      <% if @channel.errors[:slug].any? %>
-        <p id="slug-error" class="text-sm text-red-800"><%= @channel.errors[:slug].first %></p>
+      <% if invalid_fields.include?(:slug) %>
+        <p id="slug-error" class="text-sm text-red-800"><%= errors[:slug].first %></p>
       <% end %>
     </div>
 
     <div class="space-y-2">
       <%= form.label :description, t("channels.description"), class: "block text-sm font-medium" %>
-      <%= form.text_area :description, required: true, rows: 4, class: "auth-field min-h-32 py-2", autofocus: first_invalid == :description,
-        aria: { invalid: ("true" if @channel.errors[:description].any?), describedby: ("description-error" if @channel.errors[:description].any?) } %>
-      <% if @channel.errors[:description].any? %>
-        <p id="description-error" class="text-sm text-red-800"><%= @channel.errors[:description].first %></p>
+      <%= form.text_area :description, value: channel_fields[:description], required: true, rows: 4, class: "auth-field min-h-32 py-2", autofocus: first_invalid == :description,
+        aria: { invalid: ("true" if invalid_fields.include?(:description)), describedby: ("description-error" if invalid_fields.include?(:description)) } %>
+      <% if invalid_fields.include?(:description) %>
+        <p id="description-error" class="text-sm text-red-800"><%= errors[:description].first %></p>
       <% end %>
     </div>
 
     <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
-      <%= link_to t("channels.cancel"), member_path, class: "auth-button auth-outline" %>
+      <%= link_to t("channels.cancel"), channels_path, class: "auth-button auth-outline" %>
       <%= form.submit t("channels.create"), disabled: monthly_limit?, data: { channel_form_target: "submit" }, class: "auth-button auth-primary disabled:cursor-not-allowed disabled:opacity-50" %>
     </div>
   <% end %>

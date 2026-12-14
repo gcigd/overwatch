@@ -4,14 +4,6 @@
   <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl"><%= t("access.signed_in") %></h1>
   <p class="text-sm text-muted-foreground"><%= t("access.signed_in_help") %></p>
 
-  <% if flash[:channel_created] %>
-    <div class="rounded-lg border border-border bg-card px-5 py-4 text-sm" role="status">
-      <p class="font-semibold"><%= t("channels.created") %></p>
-      <p><%= t("channels.slug") %> <%= link_to flash[:channel_created], channel_path(flash[:channel_created]),
-        class: "font-mono break-all underline underline-offset-4" %></p>
-    </div>
-  <% end %>
-
   <div class="auth-card">
     <p class="text-xl font-semibold break-all">@<%= current_user.username %></p>
     <div class="flex flex-wrap gap-3">

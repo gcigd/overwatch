@@ -82,6 +82,40 @@ RSpec.describe "Passwordless access", type: :request do
     expect(response).to redirect_to(onboarding_path)
   end
 
+  it "shows the resend time and leaves the native form subject to the server cooldown" do
+    travel_to Time.utc(2026, 12, 13, 18, 30) do
+      post access_path, params: { email: }
+      follow_redirect!
+      page = Nokogiri::HTML5(response.body)
+      expect(page.at_css("#resend-status").text).to include("18:31:00 UTC")
+      expect(page.at_css('[data-controller="resend-code"]')["data-resend-code-wait-value"]).to eq("60000")
+      expect(page.at_css("form[action='#{resend_access_path}'] button:not([disabled])")).to be_present
+
+      travel 59.seconds
+      expect { post resend_access_path }.not_to change { ActionMailer::Base.deliveries.size }
+      expect(response).to have_http_status(:too_many_requests)
+      expect(response.body).to include("18:31:00 UTC")
+
+      travel 1.second
+      get access_path
+      expect(response.body).to include("You can request a new code now.")
+      expect { post resend_access_path }.to change { ActionMailer::Base.deliveries.size }.by(1)
+    end
+  end
+
+  it "shows the end of the email quota window when it outlasts the resend spacing" do
+    travel_to Time.utc(2026, 12, 13, 18, 30) do
+      post access_path, params: { email: }
+      2.times do
+        travel 1.minute
+        post resend_access_path
+        expect(response).to redirect_to(access_path)
+      end
+      follow_redirect!
+      expect(response.body).to include("18:45:00 UTC")
+    end
+  end
+
   it "registers only the verified email and both canonical legal versions together" do
     verify_email("  READER@example.test  ")
     expect(response).to redirect_to(onboarding_path)
