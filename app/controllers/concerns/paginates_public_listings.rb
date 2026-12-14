@@ -3,13 +3,19 @@ module PaginatesPublicListings
 
   private
 
+  def read_listing_cursor
+    @listing_cursor = params[:after]
+    return if @listing_cursor.nil? || (@listing_cursor.is_a?(String) && @listing_cursor.bytesize <= 1024)
+
+    raise ActionController::BadRequest, "Invalid listing cursor"
+  end
+
   def paginate_public_listing(scope, purpose:, timestamp:)
     verifier = Rails.application.message_verifier(:public_listing_cursor)
-    if (cursor = params[:after])
-      position = verifier.verified(cursor, purpose:) if cursor.is_a?(String) && cursor.bytesize <= 1024
+    if @listing_cursor
+      position = verifier.verified(@listing_cursor, purpose:)
       raise ActionController::BadRequest, "Invalid listing cursor" unless position
 
-      @listing_cursor = cursor
       scope = scope.before_cursor(*position)
     end
 

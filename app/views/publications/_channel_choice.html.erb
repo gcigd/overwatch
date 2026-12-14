@@ -3,9 +3,9 @@
     <%= form.hidden_field :channel_id %>
     <p class="text-sm"><%= t("publications.no_channels") %> <%= link_to t("channels.title"), channels_path,
       target: "_blank", rel: "noopener", class: "underline underline-offset-4" %></p>
-  <% elsif @channels.one? %>
+  <% elsif @channels.one? && @channels.first.id == @publication.channel_id %>
     <% channel = @channels.first %>
-    <%= form.hidden_field :channel_id, value: channel.id, id: nil %>
+    <%= form.hidden_field :channel_id %>
     <dl class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
       <dt class="font-medium"><%= t("publications.channel") %></dt>
       <dd class="flex min-w-0 flex-wrap items-baseline gap-x-2">

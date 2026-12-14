@@ -2,6 +2,7 @@ class ChannelsController < ApplicationController
   include LoadsPublicationFeed
 
   before_action :no_store
+  before_action :read_listing_cursor, only: %i[index show]
   after_action :verify_policy_scoped, only: :index
   after_action :verify_authorized, except: :index
 
@@ -30,7 +31,7 @@ class ChannelsController < ApplicationController
   rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::StatementInvalid => error
     skip_authorization
     report_public_read_failure(error)
-    render :unavailable, locals: { retry_path: channel_path(request.path_parameters.fetch(:slug)) }
+    render :unavailable, locals: { retry_path: channel_path(request.path_parameters.fetch(:slug), after: @listing_cursor) }
   end
 
   def join

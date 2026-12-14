@@ -12,8 +12,7 @@ submitted pair against `LegalAcceptance::CURRENT_VERSIONS` before recording
 consent. When changing published text, update the version in `LegalAcceptance`
 and preserve the previous copy in Git history.
 
-Before deploying the release, replace the operator and effective-date markers
-in both pages and the processing-region marker in the Privacy Notice. Confirm
-the public domain and working contact mailbox, then approve the completed pair.
-The pages render the text checked into the release, including any remaining
-markers. [Rails legal increment](https://app.notion.com/p/434f8d0c1c1481bdb2d0ffaa43569713)
+Before deploying the release, confirm the database region, the sending region for
+the Mailgun domain, and the processing region for the contact mailbox. Update
+the Privacy Notice with the confirmed locations, verify the public domain and
+contact mailbox, and approve the completed documents. [Rails legal increment](https://app.notion.com/p/434f8d0c1c1481bdb2d0ffaa43569713)

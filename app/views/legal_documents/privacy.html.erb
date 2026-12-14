@@ -4,13 +4,13 @@
   <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl"><%= t("legal.document_names.privacy") %></h1>
   <p class="text-xs leading-5 text-muted-foreground"><%= t("legal.version", version: LegalAcceptance::CURRENT_VERSION) %></p>
   <p class="leading-relaxed">
-    <strong>Effective date</strong> The date this final version is published.
+    <strong>Effective date</strong> <time datetime="2026-12-13">December 13, 2026</time>
   </p>
 
   <section class="space-y-4">
     <h2 class="text-xl font-semibold">1. Who is responsible and how to contact us</h2>
     <p class="leading-relaxed">
-      [Legal name of the responsible person or entity] operates Lumetral and is responsible for the
+      Lumetral operates this service and is responsible for the
       personal data processing described in this notice. For privacy questions or requests about your
       data, email
       <a href="mailto:contacto@lumetral.com" class="wrap-break-word underline">contacto@lumetral.com</a>.
@@ -81,7 +81,8 @@
       </li>
     </ul>
     <p class="leading-relaxed">
-      [Specify the actual regions for the application, database, backups and email.]
+      Our application runs in Heroku’s United States region. Heroku stores continuous recovery
+      copies of the database in the same region as the database.
     </p>
     <p class="leading-relaxed">
       We may also disclose data to comply with a legal obligation or a valid request from a competent

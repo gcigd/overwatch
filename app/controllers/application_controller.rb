@@ -29,8 +29,8 @@ class ApplicationController < ActionController::Base
 
   def report_public_read_failure(error)
     Rails.logger.warn("Public content could not be loaded (#{error.class})")
-    # The retry view can render even if the session could not be read.
-    @current_session = nil unless defined?(@current_session)
+    # Rendering the retry page must not trigger another account lookup.
+    @current_session = nil unless @current_session&.association(:user)&.loaded?
     response.status = :service_unavailable
   end
 
