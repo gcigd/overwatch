@@ -1,0 +1,191 @@
+{
+  "domain": "lumetral.com",
+  "contact": "contacto@lumetral.com",
+  "terms": {
+    "title": "Lumetral Terms of Use",
+    "effectiveDate": "**Effective date** The date this final version is published.",
+    "sections": [
+      {
+        "heading": "1. Who operates Lumetral",
+        "blocks": [
+          {
+            "text": "Lumetral is a free, advertising-free service operated by [legal name of the responsible person or entity] and available at lumetral.com. You can contact us at contacto@lumetral.com."
+          },
+          {
+            "text": "These terms govern access to and use of Lumetral. You can read public posts without an account. You need an account to publish or report content."
+          }
+        ]
+      },
+      {
+        "heading": "2. Your account",
+        "blocks": [
+          {
+            "text": "You must be **at least 16 years old** to create an account. During registration, we will ask you to confirm that you meet this requirement. If we receive a report with credible grounds to question someone's age, we will review the case and give them an opportunity to clarify it. If we confirm they are under 16, we will close their account and apply the deletion process described in the Privacy Notice."
+          },
+          {
+            "text": "We verify access with a code sent to your email address. Keep this code private and let us know if you suspect someone accessed your account without permission. Your username is public and appears with your posts."
+          }
+        ]
+      },
+      {
+        "heading": "3. What you post",
+        "blocks": [
+          {
+            "text": "You retain the rights you hold in the content you post. By submitting content, you grant Lumetral a non-exclusive, royalty-free permission to store, process and display it as needed to provide the service. This includes resizing or reformatting images and using technical providers to host and display content."
+          },
+          {
+            "text": "Post only material you have the right to share. Visible posts may include your username, text, image and any place you chose to add. Other people may save or share copies while the content is publicly available."
+          }
+        ]
+      },
+      {
+        "heading": "4. Rules and moderation",
+        "blocks": [
+          {
+            "text": "You must not use Lumetral to harass or threaten others, impersonate people, distribute spam or scams, publish another person's personal data without authorization, infringe third-party rights or interfere with the security of the service."
+          },
+          {
+            "text": "You can report a post from its page. For copyright or privacy concerns, email contacto@lumetral.com with a link to the post and an explanation."
+          },
+          {
+            "text": "We may remove a post for an isolated violation or when legally required. We may temporarily suspend an account for repeated violations or an immediate risk, and close it for a serious violation or a repeat violation after a suspension."
+          },
+          {
+            "text": "If we take a moderation action, we will communicate the decision and the reason in your account. If the action prevents you from accessing your account, we will notify your registered email address. You can request a review at contacto@lumetral.com."
+          }
+        ]
+      },
+      {
+        "heading": "5. Account closure",
+        "blocks": [
+          {
+            "text": "To request permanent closure of your account, email **contacto@lumetral.com**. We will ask you to confirm the request using your account email address."
+          },
+          {
+            "text": "Once confirmed, we will end your sessions and remove your posts from public view. We will delete your account data, your posts, their images and internal copies of withdrawn posts as described in the Privacy Notice. We will email you when deletion from active systems is complete."
+          },
+          {
+            "text": "If you created a channel containing other people's posts, Lumetral will temporarily take responsibility for the channel and retain those posts while a new owner is assigned."
+          }
+        ]
+      },
+      {
+        "heading": "6. Availability and changes",
+        "blocks": [
+          {
+            "text": "The service may change or be interrupted for maintenance, security or technical issues. Posts reflect the information their authors share. Verify the information before relying on it to make decisions. Your rights under applicable law take precedence over these terms."
+          },
+          {
+            "text": "We will publish the current version at lumetral.com and notify you within your account of changes that affect the conditions of use. We will ask you to accept a new version when the rules of use, permissions for your posts or account closure conditions change. Wording corrections will be incorporated into the published version."
+          },
+          {
+            "text": "For questions about these terms, email contacto@lumetral.com."
+          }
+        ]
+      }
+    ]
+  },
+  "privacy": {
+    "title": "Lumetral Privacy Notice",
+    "effectiveDate": "**Effective date** The date this final version is published.",
+    "sections": [
+      {
+        "heading": "1. Who is responsible and how to contact us",
+        "blocks": [
+          {
+            "text": "[Legal name of the responsible person or entity] operates Lumetral and is responsible for the personal data processing described in this notice. For privacy questions, requests about your data or account closure, email contacto@lumetral.com."
+          }
+        ]
+      },
+      {
+        "heading": "2. What data we use and why",
+        "blocks": [
+          {
+            "items": [
+              "**Account and access.** We use your email address to send access codes and manage your account. We store your username, your preferences and the versions of the Terms of Use you have accepted.",
+              "**Minimum age.** During registration, we ask you to declare that you are at least 16 years old. For this step, we store your confirmation and the date you provided it.",
+              "**Posts.** When you publish, we store the title, description and any image or place you chose to include. We use this data to display and manage the post. Lumetral removes metadata from the published copy of the image.",
+              "**Reports and support.** We use the information in your report or message to handle the issue or respond to your request. Reports and moderation records are private and access is limited to authorized personnel.",
+              "**Sessions and security.** We use a cookie to keep your session active and apply controls to limit access attempts and prevent abuse.",
+              "**Error logs.** We record the date and time, type of failure, operation affected and service version. When we need to associate events from the same request, we use a random request identifier that is not linked to your account. We use these logs solely to diagnose and fix failures. They are automatically deleted **30 days** after creation."
+            ]
+          },
+          {
+            "text": "Lumetral is advertising-free. We only send operational emails, such as access codes, moderation notices, support responses and account closure confirmations."
+          }
+        ]
+      },
+      {
+        "heading": "3. Who may receive data",
+        "blocks": [
+          {
+            "text": "Your username and the content of visible posts can be viewed by other people. We use your email address privately for your account and related communications."
+          },
+          {
+            "text": "The providers that help us operate Lumetral process data according to the service they provide:"
+          },
+          {
+            "items": [
+              "**Web hosting.** Processes connection data, such as IP address, and requests you send to the site, including the forms you submit, to serve pages and process your actions.",
+              "**Authentication.** Processes your email address, access codes and session data needed to verify sign-in and maintain or end your session.",
+              "**Database.** Stores account data, preferences, minimum-age declarations, acceptance records, posts and reports so Lumetral can store and retrieve them as it provides the service.",
+              "**Image storage.** Hosts processed copies of images you attach so they can be displayed with your posts or retained for the periods described in section 4.",
+              "**Access email delivery.** Receives your email address and the message containing the code so it can deliver it to you.",
+              "**Contact and support email.** Processes the sender, content and files you attach to messages so we can receive, manage and respond to them."
+            ]
+          },
+          {
+            "text": "Error logs are stored on the infrastructure we use to operate Lumetral. The application and database are hosted in the same or nearby regions. [Specify the actual regions for the application, database, images, backups and email.]"
+          },
+          {
+            "text": "We may also disclose data to comply with a legal obligation or a valid request from a competent authority."
+          }
+        ]
+      },
+      {
+        "heading": "4. Retention and deletion",
+        "blocks": [
+          {
+            "items": [
+              "**Withdrawn posts.** When a post is withdrawn outside account closure, we retain the internal copy and its image for **30 days from withdrawal**. We delete them when that period ends.",
+              "**Reports and moderation records.** We retain them for **90 days after the case is resolved**. If a review is requested, the period starts once the review is resolved.",
+              "**Support emails.** We retain them for **90 days after the request is closed**.",
+              "**Backups.** We retain daily database backups for **7 days after creation**. Data deleted from active systems may remain in those backups until they expire. If we restore a backup, we will reapply deletions before returning the service to operation."
+            ]
+          },
+          {
+            "subheading": "Account closure"
+          },
+          {
+            "text": "You can request permanent account closure by emailing **contacto@lumetral.com**. We will verify the request using your account email address. Once confirmed, we will end your sessions and remove your posts from public view."
+          },
+          {
+            "text": "We will delete your login identity, email address, username, preferences, age declaration, acceptance records and memberships from active systems. We will also delete your posts and their images, including internal copies of withdrawn posts. If you created a channel with other people's posts, those posts are retained and Lumetral will temporarily take responsibility for the channel until a new owner is assigned. We will email you when deletion from active systems is complete."
+          },
+          {
+            "text": "We will remove data that identifies you from reports and support communications associated with your account. When an open case or a legal obligation requires us to retain information, we will keep only what is necessary, restrict access and retain it for the period needed for that purpose."
+          }
+        ]
+      },
+      {
+        "heading": "5. Requests about your data and age reports",
+        "blocks": [
+          {
+            "text": "You can email contacto@lumetral.com to request access to your data, correct it, request deletion or exercise any other rights you have under applicable law. We may request the information needed to verify your identity before handling the request."
+          },
+          {
+            "text": "If you think someone under that age has created an account, you can report it to the same email address. When there are credible grounds, we will review the case and give the person an opportunity to clarify their age. We will use only the information needed to resolve the report. If we confirm the person is under 16, we will apply the account closure and deletion policy."
+          }
+        ]
+      },
+      {
+        "heading": "6. Changes to this notice",
+        "blocks": [
+          {
+            "text": "We will publish the current version of this notice at lumetral.com with its effective date and notify you within your account of changes that affect how we process your data."
+          }
+        ]
+      }
+    ]
+  }
+}

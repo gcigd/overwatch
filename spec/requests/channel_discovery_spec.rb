@@ -74,7 +74,7 @@ RSpec.describe "Channel discovery and membership", type: :request do
   end
 
   it "keeps the public views available when access is locally disabled" do
-    allow(Rails.env).to receive(:local?).and_return(false)
+    allow(Rails.configuration.x.lumetral).to receive(:participation_open).and_return(false)
     get channels_path
     expect(response).to have_http_status(:ok)
     expect(response.body).not_to include("Create channel")

@@ -1,5 +1,5 @@
 class EmailChallengeMailer < ActionMailer::Base
-  default from: "access@example.test"
+  default from: -> { Rails.configuration.x.lumetral.access_from }
 
   def code
     @otp = params.fetch(:otp)

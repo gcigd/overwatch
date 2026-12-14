@@ -64,6 +64,28 @@ Use a Cedar app with the Ruby buildpack (`heroku/ruby`). Attach Heroku Postgres 
 
 A push to the Heroku Git remote builds the application with the Ruby version and dependencies locked in `Gemfile.lock`. The `Procfile` runs `bin/rails db:migrate` during the release phase and starts Puma on the `PORT` assigned by Heroku. Verify the deployment at `/up`.
 
+## Configure production participation on Heroku
+
+The default production mode serves public reads. Set
+`LUMETRAL_PARTICIPATION_OPEN=1` to open access, registration, joining, channel
+creation, and publishing once the [published legal documents](docs/legal.md)
+are selected and Mailgun is configured. The two legal URLs follow the approved
+snapshot pair. Sign-out remains available to existing sessions during a pause.
+
+Supply `LUMETRAL_MAILGUN_SMTP_HOST` for the sending domain's Mailgun region
+(`smtp.mailgun.org`, `smtp.eu.mailgun.org`, or `smtp.au.mailgun.org`), and set
+`LUMETRAL_MAILGUN_SMTP_USERNAME` and `LUMETRAL_MAILGUN_SMTP_PASSWORD` through
+the deployment's secret channel. Verify `noreply@lumetral.com` for sending
+with that domain. The app authenticates on port 587 with required STARTTLS,
+peer certificate verification and bounded connect/read timeouts.
+
+Participation is intended for requests forwarded directly by the Heroku router.
+Rails redirects HTTP to HTTPS using the protocol set by that router.
+The rate limiter uses the final client address appended by that router and keeps
+the existing independent limits by email. Invalid or missing router addresses
+share a conservative bucket. Run the release checks using two controlled
+clients and deliver a one-time code to a controlled inbox before opening.
+
 ## Project language
 
 English is the canonical language for this project. Use English for source code identifiers and comments, documentation, application text, commit messages, and pull requests.

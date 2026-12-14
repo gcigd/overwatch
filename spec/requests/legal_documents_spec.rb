@@ -58,4 +58,26 @@ RSpec.describe "Legal documents", type: :request do
     expect(response).to have_http_status(:not_found)
     expect(response.body).to be_empty
   end
+
+  it "uses the published pair for the reader and footer without substituting draft values" do
+    allow(Rails.env).to receive(:local?).and_return(false)
+    allow(Rails.configuration.x.lumetral).to receive(:participation_open).and_return(false)
+    documents = %w[terms privacy].to_h do |key|
+      [key, {
+        version: "#{key}-1", effective_date: "2026-12-12",
+        sections: [{ "heading" => "Contact", "blocks" => [{ "text" => "Contact contacto@lumetral.com." }] }],
+        links: { "contacto@lumetral.com" => "mailto:contacto@lumetral.com" }
+      }]
+    end
+    allow(Rails.configuration.x.lumetral).to receive(:published_documents).and_return(documents)
+
+    get legal_document_path("privacy", version: "lumetral-draft-v3")
+    expect(response).to have_http_status(:ok)
+    page = Nokogiri::HTML5(response.body)
+    expect(page.at_css("article").text).to include("Version: privacy-1", "December 12, 2026")
+    expect(page.at_css("article [role=note]")).to be_nil
+    expect(page.at_css("article a[href='mailto:contacto@lumetral.com']")).to be_present
+    expect(page.css("footer nav a").map { |link| link["href"] }).to eq(%w[/en/legal/terms /en/legal/privacy])
+    expect(LegalDocument.current_versions).to eq("terms" => "terms-1", "privacy" => "privacy-1")
+  end
 end

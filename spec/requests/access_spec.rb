@@ -116,6 +116,45 @@ RSpec.describe "Passwordless access", type: :request do
     end
   end
 
+  it "uses only the address appended by the trusted router and keeps another client independent" do
+    allow(Rails.configuration.x.lumetral).to receive(:trust_heroku_router).and_return(true)
+    first = open_session
+    second = open_session
+
+    EmailChallenge::IP_SEND_LIMIT.times do |index|
+      first.post access_path, params: { email: "" }, headers: {
+        "X-Forwarded-For" => "198.51.100.#{index + 1}, 192.0.2.10"
+      }
+      expect(first.response).to have_http_status(:unprocessable_content)
+    end
+
+    first.post access_path, params: { email: }, headers: {
+      "X-Forwarded-For" => "198.51.100.200, ::ffff:192.0.2.10",
+      "Forwarded" => "for=192.0.2.11",
+      "Client-IP" => "192.0.2.11"
+    }
+    expect(first.response).to have_http_status(:too_many_requests)
+
+    second.post access_path, params: { email: }, headers: {
+      "X-Forwarded-For" => "192.0.2.11", "X-Forwarded-Host" => "untrusted.example.test"
+    }
+    expect(second.response).to have_http_status(:see_other)
+    expect(URI(second.response.location)).to have_attributes(path: access_path, host: "www.example.com")
+    expect(ActionMailer::Base.deliveries.size).to eq(1)
+    keys = EmailChallengeLimit.where(operation: "ip_send").pluck(:subject_key)
+    expect(keys.size).to eq(2)
+    expect(keys).to all(match(/\A[0-9a-f]{64}\z/))
+  end
+
+  it "groups malformed router entries and missing addresses into the conservative bucket" do
+    allow(Rails.configuration.x.lumetral).to receive(:trust_heroku_router).and_return(true)
+    post access_path, params: { email: "" }, headers: { "X-Forwarded-For" => "192.0.2.30, invalid" }
+    post verify_access_path, params: { otp: "000000" }
+
+    expect(EmailChallengeLimit.find_by!(operation: "ip_send").subject_key).to eq(EmailChallenge::LOCAL_LIMIT_SUBJECT)
+    expect(EmailChallengeLimit.find_by!(operation: "ip_verify").subject_key).to eq(EmailChallenge::LOCAL_LIMIT_SUBJECT)
+  end
+
   it "registers only the verified email and both canonical legal versions together" do
     verify_email("  READER@example.test  ")
     expect(response).to redirect_to(onboarding_path)

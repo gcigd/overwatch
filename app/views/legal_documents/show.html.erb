@@ -3,11 +3,18 @@
 
 <article class="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
   <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl"><%= document_name %></h1>
-  <aside role="note" class="rounded-lg border border-border bg-card px-4 py-3 text-sm leading-relaxed text-muted-foreground">
-    <%= t("legal.review_notice") %>
-  </aside>
-  <p class="text-xs leading-5 text-muted-foreground"><%= t("legal.version", version: @document.version) %></p>
-  <p class="leading-relaxed"><%= legal_review_text(@document.effective_date) %></p>
+  <% if @document.draft %>
+    <aside role="note" class="rounded-lg border border-border bg-card px-4 py-3 text-sm leading-relaxed text-muted-foreground">
+      <%= t("legal.review_notice") %>
+    </aside>
+  <% end %>
+  <p class="text-xs leading-5 text-muted-foreground"><%= t(@document.draft ? "legal.test_version" : "legal.version", version: @document.version) %></p>
+  <% if @document.draft %>
+    <p class="leading-relaxed"><%= legal_text(@document.effective_date, @document) %></p>
+  <% else %>
+    <p class="leading-relaxed"><strong><%= t("legal.effective_date") %></strong>
+      <%= time_tag Date.iso8601(@document.effective_date), l(Date.iso8601(@document.effective_date), format: :long) %></p>
+  <% end %>
 
   <% @document.sections.each do |section| %>
     <section class="space-y-4">
@@ -18,11 +25,11 @@
         <% elsif block.key?("items") %>
           <ul class="list-disc space-y-2 ps-6 leading-relaxed">
             <% block.fetch("items").each do |item| %>
-              <li><%= legal_review_text(item) %></li>
+              <li><%= legal_text(item, @document) %></li>
             <% end %>
           </ul>
         <% else %>
-          <p class="leading-relaxed"><%= legal_review_text(block.fetch("text")) %></p>
+          <p class="leading-relaxed"><%= legal_text(block.fetch("text"), @document) %></p>
         <% end %>
       <% end %>
     </section>

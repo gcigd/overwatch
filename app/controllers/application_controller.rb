@@ -4,6 +4,11 @@ class ApplicationController < ActionController::Base
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
 
+  rescue_from ActionDispatch::Http::Parameters::ParseError do
+    no_store
+    head :bad_request
+  end
+
   helper_method :current_user
 
   private
@@ -34,7 +39,7 @@ class ApplicationController < ActionController::Base
     reset_session
     cookies.encrypted[:overwatch_access] = {
       value: token, expires: Session::LIFETIME.from_now, httponly: true,
-      same_site: :lax, secure: request.ssl?
+      same_site: :lax, secure: Rails.env.production? || request.ssl?
     }
     redirect_to destination, status: :see_other
   end

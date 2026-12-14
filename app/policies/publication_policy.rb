@@ -15,7 +15,7 @@ class PublicationPolicy
   end
 
   def new?
-    Rails.env.local? && @user&.persisted? == true
+    Rails.configuration.x.lumetral.participation_open && @user&.persisted? == true
   end
 
   def create?

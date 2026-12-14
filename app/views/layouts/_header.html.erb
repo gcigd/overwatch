@@ -13,13 +13,15 @@
           aria: { current: home_current } %>
         <%= link_to t("channels.title"), channels_path, class: "auth-button auth-ghost px-2 sm:px-4",
           aria: { current: channels_current } %>
-        <% if Rails.env.local? %>
+        <% if Rails.configuration.x.lumetral.participation_open %>
           <% if policy(Publication).new? %>
             <%= link_to t("publications.publish"), new_publication_path, class: "auth-button auth-primary px-2 sm:px-4" %>
           <% end %>
           <%= link_to(current_user ? t("access.member_link") : t("access.title"),
             current_user ? member_path : access_path, class: "auth-button auth-ghost px-2 sm:px-4",
             aria: { current: ("page" if controller_name == "members") }) %>
+        <% elsif Rails.env.production? && current_user %>
+          <%= button_to t("access.sign_out"), session_path, method: :delete, class: "auth-button auth-ghost px-2 sm:px-4" %>
         <% end %>
       <% end %>
     </nav>

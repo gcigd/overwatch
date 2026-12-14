@@ -47,7 +47,7 @@
 
       <fieldset class="space-y-6">
         <legend class="mb-4 text-xl font-semibold"><%= t("legal.navigation") %></legend>
-        <p id="agreement-help" class="text-sm text-muted-foreground"><%= t("access.agreement_help") %></p>
+        <p id="agreement-help" class="text-sm text-muted-foreground"><%= t(Rails.env.local? ? "access.draft_agreement_help" : "access.agreement_help") %></p>
         <label class="flex min-h-11 items-center gap-3 rounded-md border border-border px-3 py-2 text-sm">
           <%= form.check_box :agreement, { required: true, class: "size-4 shrink-0 accent-foreground",
             aria: { describedby: "agreement-help" } }, "yes", nil %>
@@ -59,7 +59,7 @@
               <%= form.hidden_field document, value: version %>
               <%= link_to t("legal.document_names.#{document}"), legal_document_path(document),
                 target: "_blank", rel: "noopener", class: "inline-block text-sm font-medium underline underline-offset-4" %>
-              <p class="text-xs leading-5 text-muted-foreground"><%= t("legal.version", version:) %></p>
+              <p class="text-xs leading-5 text-muted-foreground"><%= t(Rails.env.local? ? "legal.test_version" : "legal.version", version:) %></p>
             </li>
           <% end %>
         </ul>

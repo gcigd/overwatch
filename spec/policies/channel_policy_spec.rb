@@ -21,8 +21,8 @@ RSpec.describe ChannelPolicy do
     end
   end
 
-  it "keeps channel creation behind the local access gate" do
-    allow(Rails.env).to receive(:local?).and_return(false)
+  it "keeps channel creation behind the participation gate" do
+    allow(Rails.configuration.x.lumetral).to receive(:participation_open).and_return(false)
     expect(described_class.new(owner, channel).create?).to be(false)
   end
 
@@ -49,7 +49,7 @@ RSpec.describe ChannelPolicy do
     end
 
     it "keeps joins behind the access gate while leaving reads public" do
-      allow(Rails.env).to receive(:local?).and_return(false)
+      allow(Rails.configuration.x.lumetral).to receive(:participation_open).and_return(false)
       policy = described_class.new(owner, channel)
       expect(policy.join?).to be(false)
       expect(policy.show?).to be(true)

@@ -1,4 +1,4 @@
-# Local legal drafts
+# Legal documents
 
 English is the canonical language for this increment. The drafts at
 `/en/legal/terms` and `/en/legal/privacy` use the English document copy and the
@@ -6,9 +6,10 @@ reading layout from [OverwatchJS at 5f1e7c6](https://github.com/gcigd/overwatchj
 The versioned JSON in `config/legal_drafts/en` preserves the source text.
 
 `LegalDocument.current_versions` returns the server's current version for each
-document key. The reader uses the same map. Future registration can use it to
-identify the versions it shows. When a legal text changes, preserve the previous
-snapshot and assign a new version to the affected document.
+document key. The reader, footer, and new-account form use the same selected
+pair. The server checks both submitted versions again before recording consent.
+When a legal text changes, preserve the previous snapshot and assign a new
+version to the affected document.
 
 ## Values needed for publication
 
@@ -16,9 +17,20 @@ snapshot and assign a new version to the affected document.
 | --- | --- | --- | --- |
 | Responsible operator | Both | Lumetral Example Operator (synthetic) | Legal name of the responsible person or entity |
 | Effective date | Both | January 1, 2000 (synthetic review date) | Effective date of the definitive publication |
-| Processing regions | Privacy Notice | Example Region (synthetic) | Actual regions for the application, database, images, backups, and mail |
+| Processing regions | Privacy Notice | Example Region (synthetic) | Confirm the actual regions for each service described, including Mailgun |
 | Domain and contact | Both | `lumetral.example` and `contact@lumetral.example` | Confirm the public domain and working contact mailbox |
 
-The Rails policy allows reading the synthetic drafts in development and test.
-Production returns 404 for their URLs. The real values and publication approval
-are tracked in [FEAT-012](https://app.notion.com/p/434f8d0c1c1481bdb2d0ffaa43569713).
+The production candidate is `config/legal_published/en/lumetral-v1.json`. Its
+English body comes from the OverwatchJS checkout at
+[`f9a530d`](https://github.com/gcigd/overwatchjs/tree/f9a530d08029f960139be63b1c0ef48dd850cc93/src/server/legal/drafts).
+Fill the operator marker in both texts, the processing-region marker in Privacy
+Notice, and both `effectiveDate` fields as `YYYY-MM-DD`. Confirm `domain` and
+`contact` against the actual service and approved text. Keep the original local
+review copy in `config/legal_drafts/en`.
+
+Once the filled snapshots are approved and effective, select the files by
+version with `LUMETRAL_TERMS_VERSION` and `LUMETRAL_PRIVACY_VERSION`. Use
+`lumetral-v1` for both when publishing this pair. Production exposes the complete
+selected pair when validation succeeds. A placeholder, invalid date, incomplete
+pair, or missing snapshot keeps both production legal URLs closed.
+[Rails legal increment](https://app.notion.com/p/434f8d0c1c1481bdb2d0ffaa43569713)

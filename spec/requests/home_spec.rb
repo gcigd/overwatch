@@ -19,6 +19,7 @@ RSpec.describe "Home", type: :request do
   end
 
   it "shows the public feed when local access and draft legal documents are disabled" do
+    allow(Rails.configuration.x.lumetral).to receive(:participation_open).and_return(false)
     allow(Rails.env).to receive(:local?).and_return(false)
 
     get root_path

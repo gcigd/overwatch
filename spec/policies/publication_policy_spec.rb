@@ -21,9 +21,9 @@ RSpec.describe PublicationPolicy do
     expect(described_class.new(author, publication)).not_to be_create
   end
 
-  it "disables composition and publication when local access is disabled" do
+  it "disables composition and publication when participation is closed" do
     publication = Publication.new(author:, **attributes)
-    allow(Rails.env).to receive(:local?).and_return(false)
+    allow(Rails.configuration.x.lumetral).to receive(:participation_open).and_return(false)
 
     expect(described_class.new(author, Publication)).not_to be_new
     expect(described_class.new(author, publication)).not_to be_create

@@ -1,4 +1,5 @@
 require "active_support/core_ext/integer/time"
+require_relative "../../lib/overwatch/production_access"
 
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
@@ -21,11 +22,24 @@ Rails.application.configure do
   # Enable serving of images, stylesheets, and JavaScripts from an asset server.
   # config.asset_host = "http://assets.example.com"
 
-  # Assume all access to the app is happening through a SSL-terminating reverse proxy.
-  config.assume_ssl = true
-
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
   config.force_ssl = true
+  config.session_store :cookie_store, key: "_overwatch_session", secure: true, httponly: true, same_site: :lax
+
+  access = Overwatch::ProductionAccess.new(ENV, legal_directory: Rails.root.join("config/legal_published/en"), today: Date.current)
+  config.x.lumetral.published_documents = access.documents
+  config.x.lumetral.participation_open = access.open?
+  config.x.lumetral.trust_heroku_router = ENV["DYNO"].present?
+  config.x.lumetral.access_from = Overwatch::ProductionAccess::SENDER
+  config.action_mailer.perform_deliveries = access.open?
+  if access.open?
+    config.action_mailer.delivery_method = :smtp
+    config.action_mailer.smtp_settings = access.smtp_settings
+    config.action_mailer.raise_delivery_errors = true
+  end
+  config.after_initialize do
+    access.diagnostics.each { |message| Rails.logger.warn("Lumetral launch configuration: #{message}") }
+  end
 
   # Skip http-to-https redirect for the default health check endpoint.
   # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
