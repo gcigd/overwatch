@@ -70,22 +70,6 @@ class EmailChallenge < ApplicationRecord
       pending_challenge(token)&.email
     end
 
-    def resend_available_at(token, client_address: nil)
-      challenge = pending_challenge(token)
-      return unless challenge
-
-      now = Time.current
-      limits = [
-        ["email_send", challenge.email_key, SEND_LIMIT, RESEND_SPACING],
-        ["email_failure", challenge.email_key, FAILURE_LIMIT, 0],
-        ["ip_send", network_subject(client_address), IP_SEND_LIMIT, 0]
-      ]
-      deadlines = limits.filter_map do |operation, subject_key, maximum, spacing|
-        EmailChallengeLimit.find_by(operation:, subject_key:)&.next_available_at(maximum, now, spacing:)
-      end
-      deadlines.max || now
-    end
-
     def verified_email(verification_token)
       verified_access(verification_token)&.email
     end

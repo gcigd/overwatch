@@ -1,11 +1,11 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["countdown"]
-  static values = { wait: Number }
+  static targets = ["button", "countdown", "status"]
+  static values = { waitSeconds: Number, ready: String }
 
   connect() {
-    this.deadline ??= Date.now() + this.waitValue
+    this.deadline = performance.now() + this.waitSecondsValue * 1000
     this.updateCountdown()
   }
 
@@ -14,12 +14,15 @@ export default class extends Controller {
   }
 
   updateCountdown() {
-    const remaining = this.deadline - Date.now()
+    const remaining = this.deadline - performance.now()
     const seconds = Math.ceil(remaining / 1000)
     const waiting = seconds > 0
-    this.element.disabled = waiting
+    this.buttonTarget.disabled = waiting
     this.countdownTarget.hidden = !waiting
-    if (!waiting) return
+    if (!waiting) {
+      this.statusTarget.textContent = this.readyValue
+      return
+    }
 
     const minutes = Math.floor(seconds / 60)
     const secondsInMinute = String(seconds % 60).padStart(2, "0")

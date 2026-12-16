@@ -16,6 +16,7 @@ en:
     resend: "Send a new code"
     resend_restart: "Return to the email form to request a new code."
     resend_help: "Haven’t received the code yet?"
+    resend_ready: "You can try requesting a new code now."
     change_email: "Use another email"
     onboarding: "Choose your public identity"
     username_permanent: "Your username is permanent."
@@ -38,6 +39,7 @@ en:
       invalid_email: "Enter a valid email address."
       invalid_code: "The code is invalid, expired or already used. Try again or request a new code."
       limited: "Too many attempts. Wait for the current limit to expire, then try again."
+      resend_limited: "Wait at least %{seconds} seconds between code requests. If you’ve reached the send limit, try again later."
       delivery_unavailable: "We could not send the code. Try again after 60 seconds."
       start_again: "Start again by requesting a new code."
   activemodel:

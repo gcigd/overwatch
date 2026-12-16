@@ -1,8 +1,6 @@
 <% title = t(@code_step ? "access.code_title" : "access.title") %>
 <% content_for :title, title %>
-<% resend_wait = ((@resend_available_at - Time.current) * 1000).ceil if @resend_available_at %>
-<% waiting_to_resend = resend_wait&.positive? %>
-<% if waiting_to_resend %>
+<% if @show_resend %>
   <% content_for :head do %>
     <%= javascript_importmap_tags %>
   <% end %>
@@ -20,7 +18,9 @@
     <p class="text-sm text-muted-foreground"><%= t(@code_step ? "access.code_help" : "access.intro") %></p>
 
     <% if (error = @access_error || flash[:access_error]) %>
-      <p class="auth-error" id="access-error" role="alert"><%= t("access.errors.#{error}") %></p>
+      <p class="auth-error" id="access-error" role="alert">
+        <%= t("access.errors.#{error}", seconds: EmailChallenge::RESEND_SPACING.to_i) %>
+      </p>
     <% end %>
 
     <% if @code_step %>
@@ -40,19 +40,21 @@
         <%= form.submit t("access.verify"), class: "auth-button auth-primary w-full" %>
       <% end %>
       <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 border-t border-border pt-4">
-        <% if @resend_available_at %>
-          <div class="space-y-2">
+        <% if @show_resend %>
+          <%= tag.div class: "space-y-2", data: {
+            controller: "resend-code", resend_code_wait_seconds_value: EmailChallenge::RESEND_SPACING.to_i,
+            resend_code_ready_value: t("access.resend_ready")
+          } do %>
+            <span class="sr-only" role="status" data-resend-code-target="status"></span>
             <p id="resend-help" class="text-sm text-muted-foreground"><%= t("access.resend_help") %></p>
             <%= button_to resend_access_path,
               class: "auth-button auth-outline gap-2 disabled:cursor-not-allowed disabled:opacity-50",
               aria: { describedby: "resend-help" },
-              data: ({ controller: "resend-code", resend_code_wait_value: resend_wait } if waiting_to_resend) do %>
+              data: { resend_code_target: "button" } do %>
               <%= t("access.resend") %>
-              <% if waiting_to_resend %>
-                <span hidden class="tabular-nums" data-resend-code-target="countdown"></span>
-              <% end %>
+              <span hidden class="tabular-nums" data-resend-code-target="countdown"></span>
             <% end %>
-          </div>
+          <% end %>
         <% else %>
           <p class="text-sm text-muted-foreground"><%= t("access.resend_restart") %></p>
         <% end %>

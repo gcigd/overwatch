@@ -135,31 +135,33 @@ RSpec.describe "Passwordless access", type: :request do
     expect(response).to redirect_to(onboarding_path)
   end
 
-  it "puts the countdown in the resend button and enforces the cooldown on native submissions" do
-    travel_to Time.utc(2026, 12, 13, 18, 30) do
+  it "starts the same browser countdown on each page load and enforces resend spacing on the server" do
+    freeze_time do
       post access_path, params: { email: }
       follow_redirect!
-      resend_button = "form[action='#{resend_access_path}'] button"
+      countdown = "[data-controller='resend-code'][data-resend-code-wait-seconds-value='60']"
+      resend_button = "#{countdown} form[action='#{resend_access_path}'] button:not([disabled])"
       page = Nokogiri::HTML5(response.body)
-      button = page.at_css("#{resend_button}:not([disabled])[data-controller='resend-code']")
-      expect(button["data-resend-code-wait-value"]).to eq("60000")
-      expect(button.at_css("[data-resend-code-target='countdown'][hidden]")).to be_present
-      expect(page.at_css("#resend-status")).to be_nil
+      expect(page.at_css("#{resend_button} [data-resend-code-target='countdown'][hidden]")).to be_present
+      expect(page.at_css("#{countdown} [role='status']")).to be_present
 
       travel 59.seconds
+      get access_path
+      expect(Nokogiri::HTML5(response.body).at_css(resend_button)).to be_present
       expect { post resend_access_path }.not_to change { ActionMailer::Base.deliveries.size }
       expect(response).to have_http_status(:too_many_requests)
-      expect(Nokogiri::HTML5(response.body).at_css(resend_button)["data-resend-code-wait-value"]).to eq("1000")
+      expect(Nokogiri::HTML5(response.body).at_css("[role='alert']").text).to include("Wait at least 60 seconds")
 
       travel 1.second
       get access_path
-      expect(Nokogiri::HTML5(response.body).at_css("#{resend_button}:not([disabled]):not([data-controller])")).to be_present
+      expect(Nokogiri::HTML5(response.body).at_css(resend_button)).to be_present
       expect { post resend_access_path }.to change { ActionMailer::Base.deliveries.size }.by(1)
+      expect(response).to redirect_to(access_path)
     end
   end
 
-  it "shows the end of the email quota window when it outlasts the resend spacing" do
-    travel_to Time.utc(2026, 12, 13, 18, 30) do
+  it "rejects a resend when the email quota outlasts the browser countdown" do
+    freeze_time do
       post access_path, params: { email: }
       2.times do
         travel 1.minute
@@ -167,8 +169,15 @@ RSpec.describe "Passwordless access", type: :request do
         expect(response).to redirect_to(access_path)
       end
       follow_redirect!
-      button = Nokogiri::HTML5(response.body).at_css("form[action='#{resend_access_path}'] button")
-      expect(button["data-resend-code-wait-value"]).to eq("780000")
+      expect(Nokogiri::HTML5(response.body).at_css("[data-resend-code-wait-seconds-value='60']")).to be_present
+
+      travel 1.minute
+      expect { post resend_access_path }.not_to change { ActionMailer::Base.deliveries.size }
+      expect(response).to have_http_status(:too_many_requests)
+
+      travel 12.minutes
+      expect { post resend_access_path }.to change { ActionMailer::Base.deliveries.size }.by(1)
+      expect(response).to redirect_to(access_path)
     end
   end
 

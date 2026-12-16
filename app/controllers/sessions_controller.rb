@@ -9,7 +9,7 @@ class SessionsController < ApplicationController
     return redirect_to onboarding_path if EmailChallenge.verified_access(session[:verification_token])
 
     @code_step = session[:challenge_token].present? && params[:restart] != "yes"
-    set_resend_availability
+    set_resend_form
   end
 
   def create
@@ -71,9 +71,9 @@ class SessionsController < ApplicationController
 
   def render_access_error(result, code_step:)
     @code_step = code_step
-    set_resend_availability
+    set_resend_form
     @access_error, status = case result
-    when :limited then [ :limited, :too_many_requests ]
+    when :limited then [ action_name == "resend" ? :resend_limited : :limited, :too_many_requests ]
     when :unavailable then [ :delivery_unavailable, :service_unavailable ]
     else
       [ code_step ? :invalid_code : :invalid_email, :unprocessable_content ]
@@ -81,10 +81,8 @@ class SessionsController < ApplicationController
     render :new, status:
   end
 
-  def set_resend_availability
-    return unless @code_step
-
-    @resend_available_at = EmailChallenge.resend_available_at(session[:challenge_token], client_address:)
+  def set_resend_form
+    @show_resend = @code_step && EmailChallenge.pending_email(session[:challenge_token]).present?
   end
 
   def client_address
