@@ -135,23 +135,25 @@ RSpec.describe "Passwordless access", type: :request do
     expect(response).to redirect_to(onboarding_path)
   end
 
-  it "shows the resend time and leaves the native form subject to the server cooldown" do
+  it "puts the countdown in the resend button and enforces the cooldown on native submissions" do
     travel_to Time.utc(2026, 12, 13, 18, 30) do
       post access_path, params: { email: }
       follow_redirect!
+      resend_button = "form[action='#{resend_access_path}'] button"
       page = Nokogiri::HTML5(response.body)
-      expect(page.at_css("#resend-status").text).to include("18:31:00 UTC")
-      expect(page.at_css('[data-controller="resend-code"]')["data-resend-code-wait-value"]).to eq("60000")
-      expect(page.at_css("form[action='#{resend_access_path}'] button:not([disabled])")).to be_present
+      button = page.at_css("#{resend_button}:not([disabled])[data-controller='resend-code']")
+      expect(button["data-resend-code-wait-value"]).to eq("60000")
+      expect(button.at_css("[data-resend-code-target='countdown'][hidden]")).to be_present
+      expect(page.at_css("#resend-status")).to be_nil
 
       travel 59.seconds
       expect { post resend_access_path }.not_to change { ActionMailer::Base.deliveries.size }
       expect(response).to have_http_status(:too_many_requests)
-      expect(response.body).to include("18:31:00 UTC")
+      expect(Nokogiri::HTML5(response.body).at_css(resend_button)["data-resend-code-wait-value"]).to eq("1000")
 
       travel 1.second
       get access_path
-      expect(response.body).to include("You can request a new code now.")
+      expect(Nokogiri::HTML5(response.body).at_css("#{resend_button}:not([disabled]):not([data-controller])")).to be_present
       expect { post resend_access_path }.to change { ActionMailer::Base.deliveries.size }.by(1)
     end
   end
@@ -165,7 +167,8 @@ RSpec.describe "Passwordless access", type: :request do
         expect(response).to redirect_to(access_path)
       end
       follow_redirect!
-      expect(response.body).to include("18:45:00 UTC")
+      button = Nokogiri::HTML5(response.body).at_css("form[action='#{resend_access_path}'] button")
+      expect(button["data-resend-code-wait-value"]).to eq("780000")
     end
   end
 

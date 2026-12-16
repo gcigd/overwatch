@@ -28,7 +28,7 @@
         <div class="space-y-2">
           <%= form.label :otp, t("access.code"), class: "block text-sm font-medium" %>
           <div class="auth-code">
-            <div class="grid grid-cols-6 gap-1" aria-hidden="true">
+            <div class="grid grid-cols-6 gap-(--code-cell-gap)" aria-hidden="true">
               <% 6.times do %><span></span><% end %>
             </div>
             <%= form.text_field :otp, inputmode: "numeric", autocomplete: "one-time-code",
@@ -39,28 +39,25 @@
         </div>
         <%= form.submit t("access.verify"), class: "auth-button auth-primary w-full" %>
       <% end %>
-      <%= tag.div class: "space-y-3", data: ({
-        controller: "resend-code", resend_code_wait_value: resend_wait, resend_code_ready_value: t("access.resend_ready")
-      } if waiting_to_resend) do %>
-        <p id="resend-status" class="<%= class_names("text-sm text-muted-foreground",
-          "rounded-md border border-border bg-card px-4 py-3" => waiting_to_resend) %>"
-          role="status" data-resend-code-target="status">
-          <% if waiting_to_resend %>
-            <%= t("access.resend_wait", time: @resend_available_at.utc.strftime("%H:%M:%S")) %>
-          <% elsif @resend_available_at %>
-            <%= t("access.resend_ready") %>
-          <% else %>
-            <%= t("access.resend_restart") %>
-          <% end %>
-        </p>
+      <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 border-t border-border pt-4">
         <% if @resend_available_at %>
-          <%= button_to t("access.resend"), resend_access_path,
-            class: "auth-button auth-outline disabled:cursor-not-allowed disabled:opacity-50",
-            aria: { describedby: "resend-status resend-help" }, data: { resend_code_target: "button" } %>
+          <div class="space-y-2">
+            <p id="resend-help" class="text-sm text-muted-foreground"><%= t("access.resend_help") %></p>
+            <%= button_to resend_access_path,
+              class: "auth-button auth-outline gap-2 disabled:cursor-not-allowed disabled:opacity-50",
+              aria: { describedby: "resend-help" },
+              data: ({ controller: "resend-code", resend_code_wait_value: resend_wait } if waiting_to_resend) do %>
+              <%= t("access.resend") %>
+              <% if waiting_to_resend %>
+                <span hidden class="tabular-nums" data-resend-code-target="countdown"></span>
+              <% end %>
+            <% end %>
+          </div>
+        <% else %>
+          <p class="text-sm text-muted-foreground"><%= t("access.resend_restart") %></p>
         <% end %>
-        <p id="resend-help" class="text-xs leading-5 text-muted-foreground"><%= t("access.resend_help") %></p>
-        <%= link_to t("access.change_email"), access_path(restart: "yes"), class: "auth-button auth-ghost" %>
-      <% end %>
+        <%= link_to t("access.change_email"), access_path(restart: "yes"), class: "auth-button auth-outline" %>
+      </div>
     <% else %>
       <%= form_with url: access_path, class: "space-y-6" do |form| %>
         <div class="space-y-2">

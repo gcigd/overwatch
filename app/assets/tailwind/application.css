@@ -85,14 +85,21 @@ header a[aria-current] {
   }
 
   .auth-code {
-    @apply relative w-fit max-w-full rounded-md;
+    --code-cell-width: 2rem;
+    --code-cell-gap: 0.25rem;
+    @apply relative w-fit max-w-full overflow-clip rounded-md sm:[--code-cell-width:2.25rem];
   }
 
   .auth-code span {
-    @apply h-11 w-8 rounded-md border border-border sm:w-9;
+    @apply h-11 rounded-md border border-border;
+    width: var(--code-cell-width);
   }
 
   .auth-code input {
-    @apply absolute inset-0 w-full bg-transparent pl-[0.65rem] font-mono text-lg tracking-[1.575rem] outline-none sm:pl-3 sm:tracking-[1.825rem];
+    @apply absolute inset-y-0 left-0 box-content bg-transparent font-mono text-lg outline-none;
+    padding-left: calc((var(--code-cell-width) - 1ch) / 2);
+    letter-spacing: calc(var(--code-cell-width) + var(--code-cell-gap) - 1ch);
+    /* Give the native input room for the final character's spacing so it doesn't scroll. */
+    width: calc(100% + var(--code-cell-gap) + 2px);
   }
 }
