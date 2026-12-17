@@ -29,6 +29,7 @@ module Overwatch
     config.action_mailer.default_options = { from: "access@example.test" }
     config.i18n.available_locales = [:en]
     config.i18n.default_locale = :en
+    config.x.lumetral.public_origin = ENV["LUMETRAL_PUBLIC_ORIGIN"]
     config.x.lumetral.trust_heroku_router = false
 
     # Rails can log malformed request bodies before parameter filters run.

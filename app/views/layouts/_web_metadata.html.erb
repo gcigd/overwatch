@@ -1,0 +1,22 @@
+<% title = content_for(:title) || t("public_navigation.brand") %>
+<% description = content_for(:description) || t("web_metadata.description") %>
+<title><%= title %></title>
+<%= tag.meta name: "description", content: description %>
+<%= tag.meta name: "application-name", content: t("public_navigation.brand") %>
+<%= tag.meta name: "theme-color", content: "#FFFFFF" %>
+<% if response.status >= 400 || response.headers["X-Robots-Tag"] == "noindex" %>
+  <%= tag.meta name: "robots", content: "noindex" %>
+<% elsif content_for?(:indexable) %>
+  <%= tag.meta name: "robots", content: "index" %>
+<% end %>
+<% if response.successful? && content_for?(:canonical_path) %>
+  <%= social_metadata_tags(content_for(:canonical_path), title: content_for(:social_title) || title, description:) %>
+<% end %>
+
+<%= tag.link rel: "manifest", href: pwa_manifest_path %>
+<%= tag.link rel: "apple-touch-icon", href: "/overwatch-apple-r1.png", sizes: "180x180" %>
+<%= tag.link rel: "icon", href: "/overwatch-16-r1.png", type: "image/png", sizes: "16x16" %>
+<%= tag.link rel: "icon", href: "/overwatch-32-r1.png", type: "image/png", sizes: "32x32" %>
+<%= tag.link rel: "icon", href: "/overwatch-icon-r1.svg", type: "image/svg+xml", sizes: "any",
+  data: { light_href: "/overwatch-tab-light.svg", dark_href: "/overwatch-tab-dark.svg" } %>
+<%= javascript_include_tag "tab_favicon", defer: true %>

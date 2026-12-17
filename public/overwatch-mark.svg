@@ -1,0 +1,14 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Overwatch mark" clip-path="url(#clip0_0_260)">
+<path id="Vector" d="M10 1.25H18C22.8325 1.25 26.75 5.16751 26.75 10V18C26.75 22.8325 22.8325 26.75 18 26.75H10C5.16751 26.75 1.25 22.8325 1.25 18V10C1.25 5.16751 5.16751 1.25 10 1.25Z" stroke-width="2.5" stroke="#030712"/>
+<path id="Vector_2" d="M9 8.5V19.5M9 11.5H15.25V18.5M15.25 15.25H20" stroke-width="2.25" stroke-linecap="round" stroke="#030712"/>
+<path id="Vector_3" d="M9 10.75C10.2426 10.75 11.25 9.74264 11.25 8.5C11.25 7.25736 10.2426 6.25 9 6.25C7.75736 6.25 6.75 7.25736 6.75 8.5C6.75 9.74264 7.75736 10.75 9 10.75Z" fill="#030712"/>
+<path id="Vector_4" d="M15.25 20.75C16.4926 20.75 17.5 19.7426 17.5 18.5C17.5 17.2574 16.4926 16.25 15.25 16.25C14.0074 16.25 13 17.2574 13 18.5C13 19.7426 14.0074 20.75 15.25 20.75Z" fill="#030712"/>
+<path id="Vector_5" d="M20 17.5C21.2426 17.5 22.25 16.4926 22.25 15.25C22.25 14.0074 21.2426 13 20 13C18.7574 13 17.75 14.0074 17.75 15.25C17.75 16.4926 18.7574 17.5 20 17.5Z" fill="#030712"/>
+</g>
+<defs>
+<clipPath id="clip0_0_260">
+<rect width="28" height="28" fill="white"/>
+</clipPath>
+</defs>
+</svg>

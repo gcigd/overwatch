@@ -1,4 +1,5 @@
 class SessionsController < ApplicationController
+  before_action :prevent_indexing
   before_action :no_store
   before_action :remember_channel, only: :new
   before_action :redirect_signed_in, except: :destroy

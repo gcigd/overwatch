@@ -1,5 +1,7 @@
 <% title = t(@code_step ? "access.code_title" : "access.title") %>
 <% content_for :title, title %>
+<% content_for :canonical_path, access_path %>
+<% content_for :social_title, t("access.title") %>
 <% if @show_resend %>
   <% content_for :head do %>
     <%= javascript_importmap_tags %>

@@ -38,6 +38,17 @@ docker-compose exec db psql -U overwatch -d overwatch_development
 
 When `Gemfile` dependencies or the `Dockerfile` change, rebuild the image with `docker-compose up --build`.
 
+## Web identity and sharing
+
+Set `LUMETRAL_PUBLIC_ORIGIN` to the public HTTPS origin without a path or
+trailing slash. The Rails layout uses it for canonical and social URLs. When
+the origin is missing or invalid, pages still serve their titles, descriptions,
+icons, and manifest. Development Compose defaults to `http://localhost:3000`.
+
+Home is indexable. Access, publication details and private routes carry
+`noindex`. Public publication previews use the Lumetral cover and metadata
+from the public publication read.
+
 ## Run isolated verification
 
 Run this from the project root to build a test image, prepare a fresh PostgreSQL database, and run RSpec through `bin/ci`. The services have no published ports, and Compose removes the CI resources when the shell exits.

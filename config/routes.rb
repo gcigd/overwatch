@@ -24,5 +24,7 @@ Rails.application.routes.draw do
   get "legal/privacy", to: "legal_documents#privacy", as: :privacy_notice, format: false
   get "legal/:document", to: "legal_documents#not_found", format: false
 
+  get "manifest.webmanifest", to: "pwa#manifest", as: :pwa_manifest, format: false
+
   root "home#show"
 end

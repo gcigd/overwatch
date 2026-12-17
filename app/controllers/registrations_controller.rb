@@ -1,4 +1,5 @@
 class RegistrationsController < ApplicationController
+  before_action :prevent_indexing
   before_action :no_store, :require_verified_email
   after_action :verify_authorized
 

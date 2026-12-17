@@ -1,4 +1,5 @@
 class MembersController < ApplicationController
+  before_action :prevent_indexing
   before_action :no_store
   after_action :verify_authorized
 
