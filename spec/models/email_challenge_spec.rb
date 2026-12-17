@@ -45,11 +45,12 @@ RSpec.describe EmailChallenge, type: :model do
 
   it "enforces three sends per normalized email and resets the fixed window" do
     freeze_time do
+      quota_expires_at = EmailChallengeLimit::WINDOW.from_now
       3.times do
         expect(described_class.request_code(" READER@example.test ")).to be_a(String)
         travel 60.seconds
       end
-      expect(described_class.request_code(email)).to eq(:limited)
+      expect(described_class.request_code(email)).to eq(quota_expires_at:)
       expect(described_class.request_code("another@example.test")).to be_a(String)
 
       travel 12.minutes
@@ -80,7 +81,7 @@ RSpec.describe EmailChallenge, type: :model do
 
       travel 6.minutes + 59.seconds
       expect(described_class.verify_code(token, nil)).to eq(:limited)
-      expect(described_class.request_code(email)).to eq(:limited)
+      expect(described_class.request_code(email)).to eq(quota_expires_at: 1.second.from_now)
 
       travel 1.second
       expect(described_class.verify_code(token, otp)).to eq(:invalid)
@@ -162,7 +163,7 @@ RSpec.describe EmailChallenge, type: :model do
       19.times { described_class.request_code(nil) }
       99.times { described_class.verify_code(nil, nil) }
 
-      expect(concurrently { described_class.request_code(nil) }).to contain_exactly(:invalid, :limited)
+      expect(concurrently { described_class.request_code(nil) }).to contain_exactly(:invalid, include(quota_expires_at: be > Time.current))
       expect(concurrently { described_class.verify_code(nil, nil) }).to contain_exactly(:invalid, :limited)
     end
 
@@ -171,7 +172,7 @@ RSpec.describe EmailChallenge, type: :model do
       4.times { described_class.verify_code(token, nil) }
 
       expect(concurrently { described_class.verify_code(token, nil) }).to contain_exactly(:invalid, :limited)
-      expect(described_class.request_code(email)).to eq(:limited)
+      expect(described_class.request_code(email)).to include(quota_expires_at: be > Time.current)
     end
   end
 end

@@ -62,21 +62,32 @@ class SessionsController < ApplicationController
 
   def send_code(email, code_step:)
     result = EmailChallenge.request_code(email, client_address:)
-    return render_access_error(result, code_step:) if result.is_a?(Symbol)
-
-    reset_access_session
-    session[:challenge_token] = result
-    redirect_to access_path, status: :see_other
+    case result
+    in { quota_expires_at: }
+      render_access_error(:quota_limited, code_step:, quota_expires_at:)
+    in Symbol
+      render_access_error(result, code_step:)
+    in String => token
+      reset_access_session
+      session[:challenge_token] = token
+      redirect_to access_path, status: :see_other
+    end
   end
 
-  def render_access_error(result, code_step:)
+  def render_access_error(result, code_step:, quota_expires_at: nil)
     @code_step = code_step
     set_resend_form
     @access_error, status = case result
+    when :quota_limited then [ :limited, :too_many_requests ]
     when :limited then [ action_name == "resend" ? :resend_limited : :limited, :too_many_requests ]
     when :unavailable then [ :delivery_unavailable, :service_unavailable ]
     else
       [ code_step ? :invalid_code : :invalid_email, :unprocessable_content ]
+    end
+
+    if code_step && quota_expires_at
+      @resend_retry_after = [(quota_expires_at - Time.current).ceil, 0].max
+      response.set_header("Retry-After", @resend_retry_after.to_s)
     end
     render :new, status:
   end

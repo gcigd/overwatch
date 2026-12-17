@@ -19,7 +19,8 @@ class EmailChallenge < ApplicationRecord
 
   class << self
     def request_code(address, client_address: nil)
-      return :limited unless consume_network_attempt("ip_send", IP_SEND_LIMIT, client_address)
+      network_quota_expires_at = consume_network_attempt("ip_send", IP_SEND_LIMIT, client_address)
+      return { quota_expires_at: network_quota_expires_at } if network_quota_expires_at
 
       email = normalize_email(address)
       return :invalid unless email
@@ -27,7 +28,10 @@ class EmailChallenge < ApplicationRecord
       email_key = digest("email", email)
       with_email_limits(email_key) do |sends, failures|
         now = Time.current
-        next :limited unless failures.available?(FAILURE_LIMIT, now)
+        failure_quota_expires_at = failures.next_available_at(FAILURE_LIMIT, now) unless failures.available?(FAILURE_LIMIT, now)
+        send_quota_expires_at = sends.next_available_at(SEND_LIMIT, now)
+        quota_expires_at = [failure_quota_expires_at, send_quota_expires_at].compact.max
+        next { quota_expires_at: } if quota_expires_at
         next :limited unless sends.available?(SEND_LIMIT, now, spacing: RESEND_SPACING)
 
         sends.consume!(now)
@@ -43,7 +47,7 @@ class EmailChallenge < ApplicationRecord
     end
 
     def verify_code(token, otp, client_address: nil)
-      return :limited unless consume_network_attempt("ip_verify", IP_VERIFY_LIMIT, client_address)
+      return :limited if consume_network_attempt("ip_verify", IP_VERIFY_LIMIT, client_address)
       challenge = pending_challenge(token)
       return :invalid unless challenge
 
@@ -103,13 +107,14 @@ class EmailChallenge < ApplicationRecord
       pending.find_by(challenge_key: digest("challenge", token))
     end
 
+    # Return the quota expiry when the attempt is blocked.
     def consume_network_attempt(operation, maximum, client_address)
       EmailChallengeLimit.with_bucket(operation, network_subject(client_address)) do |bucket|
         now = Time.current
-        next false unless bucket.available?(maximum, now)
+        next bucket.next_available_at(maximum, now) unless bucket.available?(maximum, now)
 
         bucket.consume!(now)
-        true
+        nil
       end
     end
 
