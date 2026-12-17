@@ -62,17 +62,20 @@ class SessionsController < ApplicationController
 
   def send_code(email, code_step:)
     result = EmailChallenge.request_code(email, client_address:)
-    if result.is_a?(Symbol)
-      if code_step && result == :quota_limited
-        @resend_retry_after = EmailChallenge.resend_retry_after(email, client_address:)
-        response.set_header("Retry-After", @resend_retry_after.to_s) if @resend_retry_after
+    case result
+    in { quota_expires_at: }
+      if code_step
+        @resend_retry_after = [(quota_expires_at - Time.current).ceil, 0].max
+        response.set_header("Retry-After", @resend_retry_after.to_s)
       end
-      return render_access_error(result, code_step:)
+      render_access_error(:quota_limited, code_step:)
+    in Symbol
+      render_access_error(result, code_step:)
+    in String => token
+      reset_access_session
+      session[:challenge_token] = token
+      redirect_to access_path, status: :see_other
     end
-
-    reset_access_session
-    session[:challenge_token] = result
-    redirect_to access_path, status: :see_other
   end
 
   def render_access_error(result, code_step:)

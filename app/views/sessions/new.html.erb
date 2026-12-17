@@ -19,13 +19,15 @@
 
     <% if (error = @access_error || flash[:access_error]) %>
       <p class="auth-error" id="access-error" role="alert">
-        <% if @resend_retry_after %>
+        <% if @resend_retry_after&.positive? %>
           <% minutes, seconds = @resend_retry_after.divmod(60) %>
           <% wait = [
             (t("access.retry_wait.minutes", count: minutes) if minutes.positive?),
             (t("access.retry_wait.seconds", count: seconds) if seconds.positive?)
           ].compact.to_sentence %>
           <%= t("access.errors.resend_quota", wait:) %>
+        <% elsif @resend_retry_after == 0 %>
+          <%= t("access.errors.resend_quota_reset") %>
         <% else %>
           <%= t("access.errors.#{error}", seconds: EmailChallenge::RESEND_SPACING.to_i) %>
         <% end %>

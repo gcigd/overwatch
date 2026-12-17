@@ -47,7 +47,8 @@ en:
       invalid_code: "The code is invalid, expired or already used. Try again or request a new code."
       limited: "Too many attempts. Wait for the current limit to expire, then try again."
       resend_limited: "Wait at least %{seconds} seconds between code requests."
-      resend_quota: "You’ve reached the limit for code requests. Try again in %{wait}."
+      resend_quota: "The code request limit resets in %{wait}."
+      resend_quota_reset: "The code request limit has reset."
       delivery_unavailable: "We could not send the code. Try again after 60 seconds."
       start_again: "Start again by requesting a new code."
   activemodel:

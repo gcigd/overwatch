@@ -181,7 +181,7 @@ RSpec.describe "Passwordless access", type: :request do
       expect(response).to have_http_status(:too_many_requests)
       expect(response.headers["Retry-After"]).to eq("720")
       page = Nokogiri::HTML5(response.body)
-      expect(page.at_css("#access-error").text).to include("Try again in 12 minutes.")
+      expect(page.at_css("#access-error").text).to include("The code request limit resets in 12 minutes.")
       expect(page.at_css(countdown)).to be_present
 
       get access_path
@@ -192,7 +192,9 @@ RSpec.describe "Passwordless access", type: :request do
       post resend_access_path
       expect(response).to have_http_status(:too_many_requests)
       expect(response.headers["Retry-After"]).to eq("1")
-      expect(Nokogiri::HTML5(response.body).at_css("#access-error").text).to include("Try again in 1 second.")
+      page = Nokogiri::HTML5(response.body)
+      expect(page.at_css("#access-error").text).to include("The code request limit resets in 1 second.")
+      expect(page.at_css(countdown)).to be_present
 
       travel 1.second
       expect { post resend_access_path }.to change { ActionMailer::Base.deliveries.size }.by(1)
@@ -215,7 +217,29 @@ RSpec.describe "Passwordless access", type: :request do
       expect { post resend_access_path }.not_to change { ActionMailer::Base.deliveries.size }
       expect(response).to have_http_status(:too_many_requests)
       expect(response.headers["Retry-After"]).to eq("839")
-      expect(Nokogiri::HTML5(response.body).at_css("#access-error").text).to include("Try again in 13 minutes and 59 seconds.")
+      expect(Nokogiri::HTML5(response.body).at_css("#access-error").text).to include("The code request limit resets in 13 minutes and 59 seconds.")
+    end
+  end
+
+  it "reports when the quota resets after the resend decision and before rendering" do
+    freeze_time do
+      post access_path, params: { email: }
+      network_limit = EmailChallengeLimit.find_by!(operation: "ip_send", subject_key: EmailChallenge::LOCAL_LIMIT_SUBJECT)
+      network_limit.update!(used: EmailChallenge::IP_SEND_LIMIT)
+      travel EmailChallengeLimit::WINDOW - 1.second
+
+      allow(EmailChallenge).to receive(:request_code).and_wrap_original do |request_code, *args, **kwargs|
+        result = request_code.call(*args, **kwargs)
+        travel 1.second
+        result
+      end
+
+      expect { post resend_access_path }.not_to change { ActionMailer::Base.deliveries.size }
+      expect(response).to have_http_status(:too_many_requests)
+      expect(response.headers["Retry-After"]).to eq("0")
+      page = Nokogiri::HTML5(response.body)
+      expect(page.at_css("#access-error").text).to include("The code request limit has reset.")
+      expect(page.at_css("[data-resend-code-wait-seconds-value='60']")).to be_present
     end
   end
 
