@@ -1,4 +1,6 @@
-<% content_for :title, @publication.title %>
+<% content_for :title, t("web_metadata.publication_title", title: @publication.title, brand: t("public_navigation.brand")) %>
+<% content_for :description, publication_excerpt(@publication.description) %>
+<% content_for :canonical_path, publication_path(@publication) %>
 
 <article class="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
   <%= link_to root_path, class: "auth-button auth-ghost gap-2" do %>

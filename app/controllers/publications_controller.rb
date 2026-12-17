@@ -1,4 +1,5 @@
 class PublicationsController < ApplicationController
+  before_action :prevent_indexing
   before_action :no_store
   after_action :verify_policy_scoped, only: :show
   after_action :verify_authorized, except: :show

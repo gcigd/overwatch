@@ -1,4 +1,5 @@
 class ChannelsController < ApplicationController
+  before_action :prevent_indexing, except: %i[index show]
   include LoadsPublicationFeed
 
   before_action :no_store

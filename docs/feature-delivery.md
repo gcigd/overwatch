@@ -31,13 +31,13 @@ The Rails app is running on Heroku as `lumetral`. This draft inventories the beh
 | Moderation follow-up and age review | Private notices, acknowledgment, appeals, reviewer assignment, recorded decisions, reporter follow-up, and private age clarification. Support uses its mailbox for correspondence. |
 | Retention and purge | Operator simulation and confirmed cleanup, separate deadlines for content and case data, expiring evidence holds, and retryable cleanup. |
 | Publication photos | Versioned thumbnail and detail variants, lazy loading in a keyboard-accessible viewer, and recovery from interrupted uploads and replacements. Deferred with image work. |
-| Web identity and sharing | Localized canonical and social metadata, manifest, theme-aware favicon, and visibility-aware preview images. Defer image assets and preview media. |
+| Web identity and sharing | Localized canonical and social metadata, manifest, theme-aware favicon, and the approved static brand assets. Publication photos and photo previews belong to the image increment. |
 
 Link these extensions to the affected feature IDs when refining their scope. [OverwatchJS feature registry](https://github.com/gcigd/overwatchjs/blob/5f1e7c6/docs/features.md)
 
 ## Image deferral
 
-Schedule image work after the other features. It includes user photo upload and replacement, storage and cleanup, normalization and metadata stripping, thumbnails and full-size variants, previews and viewer behavior, guarded image delivery, image evidence, and social preview images. Treat image assets such as icons and covers as part of this deferred scope. Text-only publications, author edits, privacy warnings, place selection, and moderation rules can be refined separately.
+Schedule image work after the other features. It includes user photo upload and replacement, storage and cleanup, normalization and metadata stripping, thumbnails and full-size variants, previews and viewer behavior, guarded image delivery, image evidence, and social previews using publication photos. The web identity increment uses the approved static icons and brand cover. Text-only publications, author edits, privacy warnings, place selection, and moderation rules can be refined separately.
 
 ## Planning in Notion
 

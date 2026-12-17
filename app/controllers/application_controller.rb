@@ -44,6 +44,10 @@ class ApplicationController < ActionController::Base
     I18n.default_locale
   end
 
+  def prevent_indexing
+    response.headers["X-Robots-Tag"] = "noindex"
+  end
+
   def pundit_user
     current_user
   end

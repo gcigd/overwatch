@@ -1,3 +1,5 @@
+<% content_for :canonical_path, root_path %>
+<% content_for :indexable, "index" %>
 <% if @publications.present? %>
   <% content_for :head do %>
     <%= javascript_importmap_tags %>

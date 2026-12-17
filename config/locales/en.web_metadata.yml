@@ -1,0 +1,5 @@
+en:
+  web_metadata:
+    description: Preserve community memory through events shared with context.
+    open_graph_locale: en_US
+    publication_title: "%{title} | %{brand}"

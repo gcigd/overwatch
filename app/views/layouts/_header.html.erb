@@ -1,7 +1,10 @@
 <% focused = ["sessions", "registrations"].include?(controller_name) %>
 <header class="sticky top-0 z-10 border-b border-border bg-background">
   <div class="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-4 px-4 py-1 sm:px-6">
-    <%= link_to t("public_navigation.brand"), root_path, class: "inline-flex min-h-11 items-center font-semibold" %>
+    <%= link_to root_path, class: "inline-flex min-h-11 items-center gap-2.5 font-semibold" do %>
+      <%= image_tag "/overwatch-mark.svg", size: "28x28", alt: "" %>
+      <%= t("public_navigation.brand") %>
+    <% end %>
     <nav aria-label="<%= t("channels.navigation") %>"
       class="<%= class_names("flex flex-wrap items-center gap-x-1", "max-sm:basis-full" => !focused) %>">
       <% if focused %>
