@@ -221,17 +221,19 @@ RSpec.describe "Passwordless access", type: :request do
     end
   end
 
-  it "reports when the quota resets after the resend decision and before rendering" do
+  it "reports when the quota resets while preparing the resend form" do
     freeze_time do
       post access_path, params: { email: }
       network_limit = EmailChallengeLimit.find_by!(operation: "ip_send", subject_key: EmailChallenge::LOCAL_LIMIT_SUBJECT)
       network_limit.update!(used: EmailChallenge::IP_SEND_LIMIT)
       travel EmailChallengeLimit::WINDOW - 1.second
 
-      allow(EmailChallenge).to receive(:request_code).and_wrap_original do |request_code, *args, **kwargs|
-        result = request_code.call(*args, **kwargs)
-        travel 1.second
-        result
+      lookups = 0
+      allow(EmailChallenge).to receive(:pending_email).and_wrap_original do |pending_email, token|
+        address = pending_email.call(token)
+        lookups += 1
+        travel 2.seconds if lookups == 2
+        address
       end
 
       expect { post resend_access_path }.not_to change { ActionMailer::Base.deliveries.size }
