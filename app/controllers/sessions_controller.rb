@@ -62,7 +62,13 @@ class SessionsController < ApplicationController
 
   def send_code(email, code_step:)
     result = EmailChallenge.request_code(email, client_address:)
-    return render_access_error(result, code_step:) if result.is_a?(Symbol)
+    if result.is_a?(Symbol)
+      if code_step && result == :quota_limited
+        @resend_retry_after = EmailChallenge.resend_retry_after(email, client_address:)
+        response.set_header("Retry-After", @resend_retry_after.to_s) if @resend_retry_after
+      end
+      return render_access_error(result, code_step:)
+    end
 
     reset_access_session
     session[:challenge_token] = result
@@ -73,6 +79,7 @@ class SessionsController < ApplicationController
     @code_step = code_step
     set_resend_form
     @access_error, status = case result
+    when :quota_limited then [ :limited, :too_many_requests ]
     when :limited then [ action_name == "resend" ? :resend_limited : :limited, :too_many_requests ]
     when :unavailable then [ :delivery_unavailable, :service_unavailable ]
     else

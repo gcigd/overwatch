@@ -19,7 +19,7 @@ class EmailChallenge < ApplicationRecord
 
   class << self
     def request_code(address, client_address: nil)
-      return :limited unless consume_network_attempt("ip_send", IP_SEND_LIMIT, client_address)
+      return :quota_limited unless consume_network_attempt("ip_send", IP_SEND_LIMIT, client_address)
 
       email = normalize_email(address)
       return :invalid unless email
@@ -27,8 +27,10 @@ class EmailChallenge < ApplicationRecord
       email_key = digest("email", email)
       with_email_limits(email_key) do |sends, failures|
         now = Time.current
-        next :limited unless failures.available?(FAILURE_LIMIT, now)
-        next :limited unless sends.available?(SEND_LIMIT, now, spacing: RESEND_SPACING)
+        next :quota_limited unless failures.available?(FAILURE_LIMIT, now)
+        unless sends.available?(SEND_LIMIT, now, spacing: RESEND_SPACING)
+          next sends.next_available_at(SEND_LIMIT, now) ? :quota_limited : :limited
+        end
 
         sends.consume!(now)
         token = SecureRandom.urlsafe_base64(32)
@@ -68,6 +70,20 @@ class EmailChallenge < ApplicationRecord
 
     def pending_email(token)
       pending_challenge(token)&.email
+    end
+
+    def resend_retry_after(address, client_address: nil)
+      email_key = digest("email", address)
+      now = Time.current
+      limits = [
+        ["email_send", email_key, SEND_LIMIT, RESEND_SPACING],
+        ["email_failure", email_key, FAILURE_LIMIT, 0],
+        ["ip_send", network_subject(client_address), IP_SEND_LIMIT, 0]
+      ]
+      retry_at = limits.filter_map do |operation, subject_key, maximum, spacing|
+        EmailChallengeLimit.find_by(operation:, subject_key:)&.next_available_at(maximum, now, spacing:)
+      end.max
+      (retry_at - now).ceil if retry_at
     end
 
     def verified_email(verification_token)
