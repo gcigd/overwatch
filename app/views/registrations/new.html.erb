@@ -1,8 +1,7 @@
 <% content_for :title, t("access.onboarding") %>
 
-<section class="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+<section class="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
   <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl"><%= t("access.onboarding") %></h1>
-  <p class="text-sm text-muted-foreground"><%= t("access.username_permanent") %></p>
 
   <div class="auth-card">
     <% if @registration.errors.any? %>
@@ -14,12 +13,14 @@
     <% end %>
 
     <%= form_with url: onboarding_path, class: "group/onboarding space-y-6" do |form| %>
-      <fieldset class="group/age space-y-3">
-        <legend class="mb-2 text-sm font-medium"><%= t("access.age_question") %></legend>
-        <div class="flex flex-wrap gap-3">
+      <% age_invalid = @registration.errors[:age_confirmation].any? %>
+      <%= tag.fieldset class: "group/age space-y-2", aria: { describedby: ("registration-errors" if age_invalid) } do %>
+        <legend class="mb-2 text-sm font-semibold"><%= t("access.age_question") %></legend>
+        <div class="grid grid-cols-2 gap-2 sm:flex">
           <% %w[yes no].each do |answer| %>
-            <label class="flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm hover:bg-accent has-checked:border-muted-foreground has-checked:bg-accent sm:min-h-9">
+            <label class="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-border px-3 text-sm hover:bg-accent has-checked:border-muted-foreground has-checked:bg-accent sm:min-h-9 sm:min-w-24">
               <%= form.radio_button :age_confirmation, answer, id: "age-#{answer}", required: true, class: "size-4",
+                checked: @registration.age_confirmation == answer,
                 aria: { describedby: ("age-not-eligible" if answer == "no") } %>
               <%= t("access.age_#{answer}") %>
             </label>
@@ -31,11 +32,11 @@
             <%= link_to t("access.back_home"), root_path, class: "font-medium underline" %>
           </p>
         </div>
-      </fieldset>
+      <% end %>
 
       <% username_invalid = @registration.errors[:username].any? %>
       <div class="space-y-2">
-        <%= form.label :username, t("access.username"), class: "block text-sm font-medium" %>
+        <%= form.label :username, t("access.username"), class: "block text-sm font-semibold" %>
         <%= form.text_field :username, value: @registration.username, class: "auth-field",
           autocomplete: "username", autocapitalize: "none", spellcheck: false, required: true,
           pattern: "[a-z][a-z0-9_]{2,23}", minlength: 3, maxlength: 24, autofocus: username_invalid,
@@ -45,18 +46,14 @@
 
       <hr class="border-border">
 
-      <fieldset class="space-y-6">
-        <legend class="mb-4 text-xl font-semibold"><%= t("legal.navigation") %></legend>
+      <% agreement_invalid = @registration.errors[:agreement].any? || @registration.errors.of_kind?(:base, :legal_versions) %>
+      <fieldset class="space-y-4">
+        <legend class="mb-2 text-lg font-semibold"><%= t("legal.navigation") %></legend>
         <p id="agreement-help" class="text-sm text-muted-foreground"><%= t("access.agreement_help") %></p>
-        <label class="flex min-h-11 items-center gap-3 rounded-md border border-border px-3 py-2 text-sm hover:bg-accent has-checked:border-muted-foreground has-checked:bg-accent">
-          <%= form.check_box :agreement, { required: true, class: "size-4 shrink-0",
-            aria: { describedby: "agreement-help" } }, "yes", nil %>
-          <%= t("access.agreement") %>
-        </label>
-        <ul class="space-y-4">
+        <ul class="grid gap-2 sm:grid-cols-2">
           <% { "terms" => terms_of_use_path, "privacy" => privacy_notice_path }.each do |document, url| %>
             <% version = LegalAcceptance::CURRENT_VERSIONS.fetch(document) %>
-            <li class="space-y-1">
+            <li class="space-y-1 rounded-md border border-border px-3 py-2">
               <%= form.hidden_field document, value: version %>
               <%= link_to t("legal.document_names.#{document}"), url,
                 target: "_blank", rel: "noopener", class: "inline-block text-sm font-medium underline underline-offset-4" %>
@@ -64,6 +61,11 @@
             </li>
           <% end %>
         </ul>
+        <label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-border px-3 py-2 text-sm hover:bg-accent has-checked:border-muted-foreground has-checked:bg-accent">
+          <%= form.check_box :agreement, { required: true, class: "size-4 shrink-0",
+            aria: { invalid: agreement_invalid, describedby: agreement_invalid ? "agreement-help registration-errors" : "agreement-help" } }, "yes", nil %>
+          <%= t("access.agreement") %>
+        </label>
       </fieldset>
 
       <%= form.submit t("access.complete"), class: "auth-button auth-primary w-full group-has-[#age-no:checked]/onboarding:hidden" %>
