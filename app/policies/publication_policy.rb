@@ -22,4 +22,11 @@ class PublicationPolicy
     new? && @publication.author == @user &&
       @user.channel_memberships.exists?(channel_id: @publication.channel_id)
   end
+
+  def update?
+    @user&.persisted? == true && @publication.persisted? && @publication.author_id == @user.id
+  end
+
+  alias_method :edit?, :update?
+  alias_method :destroy?, :update?
 end
