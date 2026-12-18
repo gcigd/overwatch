@@ -1,14 +1,17 @@
-<% content_for(:title, t("legal.document_names.privacy")) %>
+<% sections = {
+    "who-is-responsible-and-how-to-contact-us" => "1. Who is responsible and how to contact us",
+    "what-data-we-use-and-why" => "2. What data we use and why",
+    "who-may-receive-data" => "3. Who may receive data",
+    "requests-about-your-data" => "4. Requests about your data",
+    "changes-to-this-notice" => "5. Changes to this notice"
+  } %>
 
-<article lang="en" class="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-  <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl"><%= t("legal.document_names.privacy") %></h1>
-  <p class="text-xs leading-5 text-muted-foreground"><%= t("legal.version", version: LegalAcceptance::CURRENT_VERSION) %></p>
-  <p class="leading-relaxed">
-    <strong>Effective date</strong> <time datetime="2026-12-13">December 13, 2026</time>
-  </p>
-
-  <section class="space-y-4">
-    <h2 class="text-xl font-semibold">1. Who is responsible and how to contact us</h2>
+<%= render layout: "legal_documents/document", locals: { document: :privacy, sections:,
+  related_document: :terms, related_path: terms_of_use_path } do %>
+  <section class="space-y-3">
+    <h2 id="who-is-responsible-and-how-to-contact-us" tabindex="-1" class="text-lg font-semibold sm:text-xl">
+      <%= sections.fetch("who-is-responsible-and-how-to-contact-us") %>
+    </h2>
     <p class="leading-relaxed">
       Lumetral operates this service and is responsible for the
       personal data processing described in this notice. For privacy questions or requests about your
@@ -17,8 +20,10 @@
     </p>
   </section>
 
-  <section class="space-y-4">
-    <h2 class="text-xl font-semibold">2. What data we use and why</h2>
+  <section class="space-y-3">
+    <h2 id="what-data-we-use-and-why" tabindex="-1" class="text-lg font-semibold sm:text-xl">
+      <%= sections.fetch("what-data-we-use-and-why") %>
+    </h2>
     <ul class="list-disc space-y-2 ps-6 leading-relaxed">
       <li>
         <strong>Account and access.</strong> We use your email address to send access codes for
@@ -52,8 +57,10 @@
     </ul>
   </section>
 
-  <section class="space-y-4">
-    <h2 class="text-xl font-semibold">3. Who may receive data</h2>
+  <section class="space-y-3">
+    <h2 id="who-may-receive-data" tabindex="-1" class="text-lg font-semibold sm:text-xl">
+      <%= sections.fetch("who-may-receive-data") %>
+    </h2>
     <p class="leading-relaxed">
       Other people can see public channel details and posts. A public post shows its author's username.
       We use your email address privately for access and related communications.
@@ -90,8 +97,10 @@
     </p>
   </section>
 
-  <section class="space-y-4">
-    <h2 class="text-xl font-semibold">4. Requests about your data</h2>
+  <section class="space-y-3">
+    <h2 id="requests-about-your-data" tabindex="-1" class="text-lg font-semibold sm:text-xl">
+      <%= sections.fetch("requests-about-your-data") %>
+    </h2>
     <p class="leading-relaxed">
       You can email
       <a href="mailto:contacto@lumetral.com" class="wrap-break-word underline">contacto@lumetral.com</a>
@@ -101,22 +110,13 @@
     </p>
   </section>
 
-  <section class="space-y-4">
-    <h2 class="text-xl font-semibold">5. Changes to this notice</h2>
+  <section class="space-y-3">
+    <h2 id="changes-to-this-notice" tabindex="-1" class="text-lg font-semibold sm:text-xl">
+      <%= sections.fetch("changes-to-this-notice") %>
+    </h2>
     <p class="leading-relaxed">
       The current version of this notice and its effective date are available at
       <a href="https://lumetral.com" class="wrap-break-word underline">lumetral.com</a>.
     </p>
   </section>
-
-  <hr class="border-border">
-  <nav aria-label="<%= t("legal.related_document") %>" class="space-y-6">
-    <p class="text-sm text-muted-foreground"><%= t("legal.related_document") %></p>
-    <div class="flex flex-wrap gap-x-6">
-      <%= link_to t("legal.document_names.terms"), terms_of_use_path,
-        class: "inline-flex min-h-11 items-center text-sm underline underline-offset-4 sm:min-h-9" %>
-      <%= link_to t("legal.back_home"), root_path,
-        class: "inline-flex min-h-11 items-center text-sm underline underline-offset-4 sm:min-h-9" %>
-    </div>
-  </nav>
-</article>
+<% end %>
