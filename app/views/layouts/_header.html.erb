@@ -1,28 +1,37 @@
-<% focused = ["sessions", "registrations"].include?(controller_name) %>
-<header class="sticky top-0 z-10 border-b border-border bg-background">
-  <div class="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-4 px-4 py-1 sm:px-6">
-    <%= link_to root_path, class: "inline-flex min-h-11 items-center gap-2.5 font-semibold" do %>
+<% focused = %w[sessions registrations].include?(controller_name) %>
+<% can_publish = !focused && policy(Publication).new? %>
+<header class="<%= class_names("site-header sticky top-0 z-10 border-b border-border bg-background", "site-header-focused" => focused) %>">
+  <div class="<%= class_names("mx-auto grid min-h-16 max-w-3xl grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 px-4 sm:gap-x-3 sm:px-6",
+    "lg:max-w-5xl" => controller_name == "sessions") %>">
+    <%= link_to root_path, class: "inline-flex min-h-16 w-fit items-center gap-2.5 text-lg font-bold tracking-tight" do %>
       <%= image_tag "/overwatch-mark.svg", size: "28x28", alt: "" %>
       <%= t("public_navigation.brand") %>
     <% end %>
-    <nav aria-label="<%= t("channels.navigation") %>"
-      class="<%= class_names("flex flex-wrap items-center gap-x-1", "max-sm:basis-full" => !focused) %>">
-      <% if focused %>
-        <%= link_to t("public_navigation.explore"), root_path, class: "auth-button auth-outline px-2 sm:px-4" %>
-      <% else %>
+    <% if focused %>
+      <nav aria-label="<%= t("channels.navigation") %>" class="col-start-3">
+        <%= link_to t("public_navigation.explore"), root_path, class: "auth-button auth-outline px-3" %>
+      </nav>
+    <% else %>
+      <% if can_publish %>
+        <% publish_primary = (controller_name == "home" && @publications.present?) ||
+          (controller_name == "publications" && action_name == "show" && @publication.present?) %>
+        <%= link_to t("publications.publish"), new_publication_path,
+          class: class_names("site-nav-link auth-button col-start-3 lg:col-start-2", publish_primary ? "auth-primary" : "auth-outline"),
+          aria: { current: ("page" if controller_name == "publications" && %w[new create].include?(action_name)) } %>
+      <% end %>
+
+      <nav aria-label="<%= t("channels.navigation") %>"
+        class="col-span-full flex min-h-12 flex-wrap items-center gap-x-1 pb-1 lg:col-span-1 lg:col-start-3 lg:pb-0">
         <% home_current = ("page" if controller_name == "home") %>
         <% channels_current = (action_name == "index" ? "page" : "location") if controller_name == "channels" %>
-        <%= link_to t("public_navigation.home"), root_path, class: "auth-button auth-ghost px-2 sm:px-4",
+        <%= link_to t("public_navigation.home"), root_path, class: "site-nav-link auth-button auth-ghost px-3",
           aria: { current: home_current } %>
-        <%= link_to t("channels.title"), channels_path, class: "auth-button auth-ghost px-2 sm:px-4",
+        <%= link_to t("channels.title"), channels_path, class: "site-nav-link auth-button auth-ghost px-3",
           aria: { current: channels_current } %>
-        <% if policy(Publication).new? %>
-          <%= link_to t("publications.publish"), new_publication_path, class: "auth-button auth-primary px-2 sm:px-4" %>
-        <% end %>
         <%= link_to(current_user ? t("access.member_link") : t("access.title"),
-          current_user ? member_path : access_path, class: "auth-button auth-ghost px-2 sm:px-4",
+          current_user ? member_path : access_path, class: "site-nav-link auth-button auth-ghost px-3",
           aria: { current: ("page" if controller_name == "members") }) %>
-      <% end %>
-    </nav>
+      </nav>
+    <% end %>
   </div>
 </header>

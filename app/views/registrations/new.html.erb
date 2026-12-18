@@ -18,8 +18,8 @@
         <legend class="mb-2 text-sm font-medium"><%= t("access.age_question") %></legend>
         <div class="flex flex-wrap gap-3">
           <% %w[yes no].each do |answer| %>
-            <label class="flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm sm:min-h-9">
-              <%= form.radio_button :age_confirmation, answer, id: "age-#{answer}", required: true, class: "size-4 accent-foreground",
+            <label class="flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm hover:bg-accent has-checked:border-muted-foreground has-checked:bg-accent sm:min-h-9">
+              <%= form.radio_button :age_confirmation, answer, id: "age-#{answer}", required: true, class: "size-4",
                 aria: { describedby: ("age-not-eligible" if answer == "no") } %>
               <%= t("access.age_#{answer}") %>
             </label>
@@ -48,8 +48,8 @@
       <fieldset class="space-y-6">
         <legend class="mb-4 text-xl font-semibold"><%= t("legal.navigation") %></legend>
         <p id="agreement-help" class="text-sm text-muted-foreground"><%= t("access.agreement_help") %></p>
-        <label class="flex min-h-11 items-center gap-3 rounded-md border border-border px-3 py-2 text-sm">
-          <%= form.check_box :agreement, { required: true, class: "size-4 shrink-0 accent-foreground",
+        <label class="flex min-h-11 items-center gap-3 rounded-md border border-border px-3 py-2 text-sm hover:bg-accent has-checked:border-muted-foreground has-checked:bg-accent">
+          <%= form.check_box :agreement, { required: true, class: "size-4 shrink-0",
             aria: { describedby: "agreement-help" } }, "yes", nil %>
           <%= t("access.agreement") %>
         </label>

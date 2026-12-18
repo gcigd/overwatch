@@ -1,0 +1,15 @@
+<footer class="border-t border-border bg-background">
+  <div class="mx-auto flex max-w-3xl flex-col items-center gap-y-1 px-4 py-3 sm:flex-row sm:justify-between sm:gap-x-6 sm:px-6">
+    <div class="inline-flex items-center gap-2 text-sm font-semibold tracking-tight">
+      <%= image_tag "/overwatch-mark.svg", size: "20x20", alt: "" %>
+      <%= t("public_navigation.brand") %>
+    </div>
+    <nav aria-label="<%= t("legal.navigation") %>" class="flex flex-wrap justify-center gap-x-5">
+      <% { terms: terms_of_use_path, privacy: privacy_notice_path }.each do |document, path| %>
+        <%= link_to t("legal.document_names.#{document}"), path,
+          class: "site-nav-link inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground",
+          aria: { current: ("page" if current_page?(path)) } %>
+      <% end %>
+    </nav>
+  </div>
+</footer>

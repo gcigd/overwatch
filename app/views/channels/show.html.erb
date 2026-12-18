@@ -10,12 +10,12 @@
   <% end %>
 
   <div class="auth-card">
-    <h1 class="text-2xl font-semibold sm:text-3xl"><%= @channel.name %></h1>
+    <h1 class="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl"><%= @channel.name %></h1>
     <% if flash[:channel_created] == @channel.slug %>
       <p class="rounded-md border border-border bg-accent px-4 py-3 text-sm" role="status"><%= t("channels.created") %></p>
     <% end %>
     <p class="text-xs leading-5 text-muted-foreground">/<%= @channel.slug %></p>
-    <p class="whitespace-pre-wrap"><%= @channel.description %></p>
+    <p class="leading-relaxed whitespace-pre-wrap"><%= @channel.description %></p>
     <p class="text-sm text-muted-foreground"><%= t("channels.owner") %>: @<%= @channel.owner.username %></p>
     <% if @member %>
       <p class="inline-block rounded-md bg-accent px-2 py-1 text-xs font-medium" role="status"><%= t("channels.member") %></p>
@@ -38,7 +38,7 @@
   </div>
 
   <section class="space-y-6" aria-labelledby="channel-publications-title">
-    <h2 id="channel-publications-title" class="text-xl leading-7 font-semibold"><%= t("publications.feed.title") %></h2>
+    <h2 id="channel-publications-title" class="text-xl leading-snug font-semibold tracking-tight"><%= t("publications.feed.title") %></h2>
     <%= render "publications/feed", publications: @publications, retry_path: channel_path(@channel.slug, after: @listing_cursor),
       more_path: (@next_listing_cursor && channel_path(@channel.slug, after: @next_listing_cursor)), heading: :h3 %>
   </section>
