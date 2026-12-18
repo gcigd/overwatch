@@ -20,11 +20,8 @@
     <% content_for :head do %>
       <%= javascript_importmap_tags %>
     <% end %>
-    <div class="auth-card px-5 sm:px-6">
-      <div class="space-y-2">
-        <h2 class="text-xl font-semibold"><%= t("publications.information") %></h2>
-        <p class="text-sm text-muted-foreground"><%= t("publications.members_only") %></p>
-      </div>
+    <div class="auth-card">
+      <p class="text-sm text-muted-foreground"><%= t("publications.members_only") %></p>
       <%= form_with model: (@publication || false), scope: :publication, url: create_publication_path, class: "space-y-5",
         data: { controller: "channel-form publication-confirmation",
           action: "submit->channel-form#submit pageshow@window->channel-form#restore input->publication-confirmation#update",
@@ -46,7 +43,7 @@
           <%= form.hidden_field :channel_id %>
         <% else %>
           <% if errors[:base].any? || errors[:attempt_id].any? %>
-            <div class="auth-error space-y-2" role="alert" tabindex="-1" autofocus>
+            <div id="publication-error" class="auth-error space-y-2" role="alert" tabindex="-1" autofocus>
               <p><%= errors[:base].first || t("publications.invalid_attempt") %></p>
               <% if @attempt_conflict || errors[:attempt_id].any? %>
                 <%= link_to t("publications.new"), new_publication_path(channel: @origin_channel), class: "underline underline-offset-4" %>
@@ -93,8 +90,8 @@
           </div>
         <% end %>
 
-        <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
-          <%= link_to t("channels.cancel"), cancel_path, class: "auth-button auth-outline" %>
+        <div class="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
+          <%= link_to t("channels.cancel"), cancel_path, class: "auth-button auth-outline border-muted-foreground" %>
           <%= form.submit t("publications.publish"), data: { channel_form_target: "submit", publication_confirmation_target: "submit" },
             class: "auth-button auth-primary disabled:cursor-not-allowed disabled:opacity-50" %>
         </div>

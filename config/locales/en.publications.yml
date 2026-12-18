@@ -1,11 +1,12 @@
 en:
   publications:
     new: Create publication
-    information: Publication information
     members_only: You can only publish in channels you belong to.
     no_channels_title: No channels to publish in
     no_channels: Join or create a channel before publishing.
     channel: Channel
+    channel_option: "%{name} (/%{slug})"
+    select_channel: Select a channel
     title: Title
     title_help: Required. Up to %{count} characters.
     title_placeholder: Describe the event in a few words
