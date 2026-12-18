@@ -23,9 +23,11 @@ class PublicationsController < ApplicationController
 
     # The account lock serializes a logical attempt even when the channel changes.
     outcome = current_user.with_lock do
-      original = current_user.publications.find_by(attempt_id: @publication.attempt_id)
+      original = current_user.publications.lock.find_by(attempt_id: @publication.attempt_id)
       if original
         replay(original)
+      elsif PublicationAttempt.exists?(author: current_user, attempt_id: @publication.attempt_id)
+        :gone
       elsif @publication.valid?
         publish
       else
@@ -35,6 +37,8 @@ class PublicationsController < ApplicationController
 
     if outcome.is_a?(Publication)
       redirect_to publication_path(outcome), status: :see_other
+    elsif outcome == :gone
+      render :unavailable, status: :gone, locals: { retry_path: nil }
     else
       render_composer(status: outcome)
     end
