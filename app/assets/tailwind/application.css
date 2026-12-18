@@ -101,9 +101,9 @@ footer .site-nav-link[aria-current] {
   }
 
   .auth-code {
-    --code-cell-width: 2rem;
+    --code-cell-width: clamp(1.75rem, calc((100vw - 6rem) / 6), 2.5rem);
     --code-cell-gap: 0.25rem;
-    @apply relative w-fit max-w-full overflow-clip rounded-md sm:[--code-cell-width:2.25rem];
+    @apply relative w-fit overflow-clip rounded-md;
   }
 
   .auth-code span {

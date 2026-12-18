@@ -40,6 +40,7 @@ RSpec.describe "Passwordless access", type: :request do
     expect(response.body).to include("Your email stays private.")
     page = Nokogiri::HTML5(response.body)
     expect(page.css("header nav a").map { |link| [link.text, link["href"]] }).to eq([["Explore publications", root_path]])
+    expect(page.css("main a[href='#{root_path}'], a[href='#{new_publication_path}'], a[href='#{new_channel_path}']")).to be_empty
     expect(response.headers["Cache-Control"]).to eq("no-store")
 
     get member_path
@@ -124,13 +125,17 @@ RSpec.describe "Passwordless access", type: :request do
   it "recovers from an incorrect code using the same browser challenge" do
     post access_path, params: { email: }
     follow_redirect!
-    expect(response.body).to include("one-time-code")
+    code_form = Nokogiri::HTML5(response.body).at_css("form[action='#{verify_access_path}']")
+    expect(code_form.css("input[name='otp']").size).to eq(1)
+    expect(code_form.at_css("input[name='otp'][autocomplete='one-time-code']")["aria-describedby"]).to eq("code-help")
     expect(response.body).not_to include(email, delivered_otp)
 
     wrong = delivered_otp == "000000" ? "000001" : "000000"
     post verify_access_path, params: { otp: wrong }
     expect(response).to have_http_status(:unprocessable_content)
     expect(response.body).to include("The code is invalid")
+    field = Nokogiri::HTML5(response.body).at_css("input[name='otp'][autofocus][aria-invalid='true']")
+    expect(field["aria-describedby"].split).to contain_exactly("code-help", "access-error")
     expect(response.body).not_to include(wrong)
 
     post verify_access_path, params: { otp: delivered_otp }
@@ -297,7 +302,8 @@ RSpec.describe "Passwordless access", type: :request do
     expect(response.body).not_to include(email, delivered_otp)
     expect(response.headers["Cache-Control"]).to eq("no-store")
     form = Nokogiri::HTML5(response.body).at_css("form[action='#{onboarding_path}']")
-    expect(form.css("a[href^='/legal/']").map { |link| link["href"] }).to eq([terms_of_use_path, privacy_notice_path])
+    expect(form.css("a[href^='/legal/'][target='_blank'][rel='noopener']").map { |link| link["href"] })
+      .to eq([terms_of_use_path, privacy_notice_path])
     LegalAcceptance::CURRENT_VERSIONS.each do |document, version|
       expect(form.at_css("input[name='#{document}']")["value"]).to eq(version)
     end
@@ -321,6 +327,10 @@ RSpec.describe "Passwordless access", type: :request do
     expect(response.body).to include("@public_reader", "Sign out")
     expect(response.body).not_to include(email, delivered_otp)
     expect(response.headers["Cache-Control"]).to eq("no-store")
+    account = Nokogiri::HTML5(response.body).at_css("main")
+    expect(account.at_css("h1").text).to eq("Account")
+    expect(account.css("a").map { |link| link["href"] }).to eq([new_publication_path, new_channel_path, root_path])
+    expect(account.at_css("form[action='#{session_path}'] input[name='_method']")["value"]).to eq("delete")
 
     replay = ActionDispatch::Integration::Session.new(Rails.application)
     replay.cookies[browser_session_key] = pending_cookie
@@ -359,6 +369,7 @@ RSpec.describe "Passwordless access", type: :request do
     expect(response.body).to include("The legal versions changed", 'value="public_reader"', 'value="next-privacy-version"')
     agreement = Nokogiri::HTML(response.body).at_css("input[name=agreement]")
     expect(agreement["checked"]).to be_nil
+    expect(agreement["aria-invalid"]).to eq("true")
     expect(LegalAcceptance.count).to eq(0)
 
     register

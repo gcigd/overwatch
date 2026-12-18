@@ -1,16 +1,20 @@
-<% content_for :title, t("access.signed_in") %>
+<% content_for :title, t("access.member_link") %>
 
-<section class="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-  <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl"><%= t("access.signed_in") %></h1>
-  <p class="text-sm text-muted-foreground"><%= t("access.signed_in_help") %></p>
+<section class="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+  <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl"><%= t("access.member_link") %></h1>
 
   <div class="auth-card">
-    <p class="text-xl font-semibold break-all">@<%= current_user.username %></p>
-    <div class="flex flex-wrap gap-3">
+    <div class="space-y-1">
+      <p class="text-2xl font-semibold tracking-tight wrap-anywhere">@<%= current_user.username %></p>
+      <p class="text-sm text-muted-foreground"><%= t("access.email_help") %></p>
+    </div>
+    <div class="grid gap-2 sm:flex sm:flex-wrap">
       <%= link_to t("publications.new"), new_publication_path, class: "auth-button auth-primary" %>
       <%= link_to t("channels.create"), new_channel_path, class: "auth-button auth-outline" %>
-      <%= button_to t("access.sign_out"), session_path, method: :delete, class: "auth-button auth-outline" %>
+    </div>
+    <div class="grid gap-2 border-t border-border pt-4 sm:flex sm:items-center sm:justify-between">
       <%= link_to t("access.back_home"), root_path, class: "auth-button auth-ghost" %>
+      <%= button_to t("access.sign_out"), session_path, method: :delete, class: "auth-button auth-outline w-full" %>
     </div>
   </div>
 </section>
