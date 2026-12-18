@@ -6,8 +6,8 @@
   <% end %>
 <% end %>
 
-<section class="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-  <h1 class="sr-only"><%= t("publications.feed.title") %></h1>
+<section class="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6 sm:py-8">
+  <h1 class="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl"><%= t("publications.feed.title") %></h1>
   <%= render "publications/feed", publications: @publications, retry_path: root_path(after: @listing_cursor),
     more_path: (@next_listing_cursor && root_path(after: @next_listing_cursor)), heading: :h2, action_style: "auth-primary" %>
 </section>

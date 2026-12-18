@@ -9,9 +9,8 @@ RSpec.describe "Public publication feeds", type: :request do
   let(:channel) { Channel.create!(owner: author, name: "River Watch", description: "Water updates", slug: "river-watch") }
   let(:other_channel) { Channel.create!(owner: author, name: "Hill Watch", description: "Trail updates", slug: "hill-watch") }
 
-  def publish(channel:, title:, **attributes)
-    Publication.create!(author:, channel:, title:, description: "A <short> update.\nDetails follow.",
-      attempt_id: SecureRandom.uuid, **attributes)
+  def publish(channel:, title:, description: "A <short> update.\nDetails follow.", **attributes)
+    Publication.create!(author:, channel:, title:, description:, attempt_id: SecureRandom.uuid, **attributes)
   end
 
   def page
@@ -37,6 +36,7 @@ RSpec.describe "Public publication feeds", type: :request do
       expect(first_card.at_css("h2").text).to eq("River rising")
       expect(first_card.at_css("a[href='#{channel_path(channel.slug)}']").text).to eq(channel.name)
       expect(first_card.at_css("a[aria-labelledby]")["aria-labelledby"].split).to eq([first_card.at_css("time")["id"], first_card.at_css("h2")["id"]])
+      expect(first_card.css("a").map { |link| link["href"] }).to eq([channel_path(channel.slug), publication_path(high_id)])
       expect(first_card.text).to include("@#{author.username}", "A <short> update.\nDetails follow.", "UTC")
       expect(first_card.at_css("short")).to be_nil
       expect(response.body).not_to include(author.email, author.email_key)
@@ -53,6 +53,25 @@ RSpec.describe "Public publication feeds", type: :request do
       expect(page.at_css("main time").text).to eq(first_card.at_css("time").text)
       expect(page.at_css("main a[href='#{channel_path(channel.slug)}']").text).to eq(channel.name)
     end
+  end
+
+  it "retains the full text at the publication limits in both feeds and in the detail" do
+    title = "T" * 200
+    description = "First line.\n".ljust(10_000, "W")
+    publication = publish(channel:, title:, description:)
+
+    { root_path => "h2", channel_path(channel.slug) => "h3" }.each do |path, heading|
+      get path
+      expect(response).to have_http_status(:ok)
+      article = page.at_css("main ol > li > article")
+      expect(article.at_css(heading).text).to eq(title)
+      expect(article.at_xpath("./p").text).to eq(description)
+    end
+
+    get publication_path(publication)
+    expect(response).to have_http_status(:ok)
+    expect(page.at_css("main h1").text).to eq(title)
+    expect(page.css("main article p").map(&:text)).to include(description)
   end
 
   it "shares the detail publication-time boundary and shows empty feeds until it is reached" do

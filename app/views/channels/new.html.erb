@@ -7,11 +7,13 @@
 <% invalid_fields = errors&.attribute_names || [] %>
 <% first_invalid = [:name, :slug, :description].find { |field| invalid_fields.include?(field) } %>
 
-<section class="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-  <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl"><%= t("channels.create") %></h1>
-  <p class="text-sm text-muted-foreground"><%= t("channels.quota_help") %></p>
+<section class="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6 sm:py-8">
+  <div class="space-y-2">
+    <h1 class="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl"><%= t("channels.create") %></h1>
+    <p class="text-sm leading-relaxed text-muted-foreground"><%= t("channels.quota_help") %></p>
+  </div>
 
-  <%= form_with model: (@channel || false), scope: :channel, url: create_channel_path, class: "auth-card",
+  <%= form_with model: (@channel || false), scope: :channel, url: create_channel_path, class: "auth-card space-y-5",
     data: { controller: "channel-form", action: "submit->channel-form#submit pageshow@window->channel-form#restore",
       channel_form_pending_label_value: t("channels.creating") } do |form| %>
     <% if !@channel %>
@@ -59,7 +61,7 @@
 
     <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
       <%= link_to t("channels.cancel"), channels_path, class: "auth-button auth-outline" %>
-      <%= form.submit t("channels.create"), disabled: monthly_limit?, data: { channel_form_target: "submit" }, class: "auth-button auth-primary disabled:cursor-not-allowed disabled:opacity-50" %>
+      <%= form.submit t("channels.create"), disabled: monthly_limit?, data: { channel_form_target: "submit" }, class: "auth-button auth-primary" %>
     </div>
   <% end %>
 </section>

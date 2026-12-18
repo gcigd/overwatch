@@ -2,17 +2,17 @@
 <% content_for :description, publication_excerpt(@publication.description) %>
 <% content_for :canonical_path, publication_path(@publication) %>
 
-<article class="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-  <%= link_to root_path, class: "auth-button auth-ghost gap-2" do %>
+<article class="mx-auto max-w-3xl space-y-3 px-4 py-6 sm:px-6 sm:py-8">
+  <%= link_to root_path, class: "auth-button auth-ghost gap-2 px-2" do %>
     <span aria-hidden="true">←</span>
     <%= t("access.back_home") %>
   <% end %>
 
-  <div class="auth-card space-y-5 px-5 [overflow-wrap:anywhere] sm:px-6">
-    <%= render "publications/byline", publication: @publication %>
+  <div class="auth-card space-y-4 [overflow-wrap:anywhere]">
     <div class="space-y-2">
       <h1 class="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl"><%= @publication.title %></h1>
-      <p class="whitespace-pre-wrap"><%= @publication.description %></p>
+      <%= render "publications/byline", publication: @publication %>
     </div>
+    <p class="leading-relaxed whitespace-pre-wrap"><%= @publication.description %></p>
   </div>
 </article>
