@@ -33,9 +33,9 @@ export default class extends Controller {
     this.triggerTarget.focus()
   }
 
-  preserveButtonFocus(event) {
+  preserveMenuFocus(event) {
     // Safari can move focus outside on mousedown and dismiss the menu before click.
-    if (!this.panelTarget.hidden && event.button === 0 && event.target.closest("button")) {
+    if (!this.panelTarget.hidden && event.button === 0 && event.target.closest("a[href], button")) {
       event.preventDefault()
     }
   }

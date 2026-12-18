@@ -34,6 +34,7 @@ RSpec.describe "Publication actions", type: :request do
     expect(trigger["type"]).to eq("button")
     expect(trigger["aria-expanded"]).to eq("false")
     expect(trigger.at_css("svg[aria-hidden=true]")).to be_present
+    expect(trigger.parent["data-action"].split).to include("mousedown->publication-actions#preserveMenuFocus")
     expect(back.parent.at_css("##{trigger['aria-controls']}[hidden]")).to be_present
     expect(back.parent.next_element.at_css("h1").text).to eq(publication.title)
     expect(page.at_css("head script[type=importmap]")).to be_present
@@ -44,7 +45,6 @@ RSpec.describe "Publication actions", type: :request do
     get publication_path(publication)
 
     panel = page.at_css("#publication-actions")
-    expect(panel.parent["data-action"].split).to include("mousedown->publication-actions#preserveButtonFocus")
     button = panel.at_css("button[type=button]")
     expect(button.text.squish).to eq("Copy link")
     expect(button["data-action"].split).to eq(%w[publication-link#copy publication-actions#close])
