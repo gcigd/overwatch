@@ -1,14 +1,13 @@
 <% title_id = dom_id(publication, :title) %>
 
 <li>
-  <article class="auth-card space-y-5 [overflow-wrap:anywhere] has-[[data-publication-card-target=permalink]:focus-visible]:outline-2 has-[[data-publication-card-target=permalink]:focus-visible]:outline-offset-2"
+  <article class="relative space-y-2 py-4 pr-10 pl-4 [overflow-wrap:anywhere] sm:pr-12 sm:pl-5"
     data-controller="publication-card" data-action="click->publication-card#follow auxclick->publication-card#follow">
-
-    <%= render "publications/byline", publication:, title_id: %>
-
-    <div class="space-y-2">
-      <%= content_tag heading, publication.title, id: title_id, class: "text-xl leading-7 font-semibold" %>
-      <p class="whitespace-pre-wrap"><%= publication.description %></p>
+    <div class="space-y-1">
+      <%= content_tag heading, publication.title, id: title_id, class: "text-lg leading-snug font-semibold tracking-tight sm:text-xl" %>
+      <%= render "publications/byline", publication:, title_id: %>
     </div>
+    <p class="line-clamp-4 leading-relaxed whitespace-pre-wrap"><%= publication.description %></p>
+    <span aria-hidden="true" class="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-muted-foreground select-none sm:right-5">→</span>
   </article>
 </li>

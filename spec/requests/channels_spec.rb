@@ -68,7 +68,11 @@ RSpec.describe "Channel creation", type: :request do
 
     post create_channel_path, params: { channel: fields }
     expect(response).to have_http_status(:unprocessable_content)
-    expect(response.body).to include("This address is already used.", 'value="river-watch"')
+    page = Nokogiri::HTML5(response.body)
+    expect(page.at_css("input[name='channel[name]']")["value"]).to eq(fields[:name])
+    expect(page.at_css("input[name='channel[slug]']")["value"]).to eq(fields[:slug])
+    expect(page.at_css("textarea[name='channel[description]']").text).to eq(fields[:description])
+    expect(page.at_css("#slug-error").text).to include("This address is already used.")
 
     post create_channel_path, params: { channel: fields.merge(slug: "another-river") }
     expect(response).to redirect_to(channel_path("another-river"))

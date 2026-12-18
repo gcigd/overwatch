@@ -16,7 +16,7 @@
       class: class_names("auth-button", action_style) %>
   <% end %>
 <% else %>
-  <ol class="space-y-6" role="list">
+  <ol class="divide-y divide-border rounded-lg border border-border bg-card" role="list">
     <%= render partial: "publications/feed_card", collection: publications, as: :publication, locals: { heading: } %>
   </ol>
   <% if more_path %>
