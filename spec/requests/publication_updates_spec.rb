@@ -72,6 +72,28 @@ RSpec.describe "Saving publication edits", type: :request do
     expect(publication.reload.attributes).to eq(original)
   end
 
+  it "neither adds nor refreshes the public edit marker on an unchanged submission" do
+    original = { title: publication.title, description: publication.description }
+    submit(original)
+    expect(response).to redirect_to(path)
+    follow_redirect!
+    expect(page.at_css("main article").text).not_to include("Edited")
+
+    changed = original.merge(title: "New reading")
+    submit(changed, edit_token: open_editor)
+    expect(response).to redirect_to(path)
+    follow_redirect!
+    edited_at = publication.reload.edited_at.utc.iso8601
+    expect(page.at_css("main details time")["datetime"]).to eq(edited_at)
+
+    travel 1.hour do
+      submit(changed, edit_token: open_editor)
+      expect(response).to redirect_to(path)
+      follow_redirect!
+      expect(page.css("main details time").map { |time| time["datetime"] }).to eq([edited_at])
+    end
+  end
+
   it "rejects empty, omitted, oversized and invalid text and accepts a corrected draft" do
     original = publication.reload.attributes
     [{ title: " ", description: "" }, { title: "x" * 201, description: "y" * 10_001 }].each do |invalid|

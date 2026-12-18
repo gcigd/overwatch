@@ -55,6 +55,43 @@ RSpec.describe "Public publication feeds", type: :request do
     end
   end
 
+  it "shows the last edit without moving the publication or replacing its original date link" do
+    travel_to Time.utc(2026, 12, 17, 22) do
+      story = publish(channel:, title: "Initial report")
+      path = publication_path(story)
+      travel 1.hour
+      newer = publish(channel:, title: "Later report")
+      travel 30.minutes
+      newer.touch
+      travel 30.minutes
+      story.update!(title: "Corrected report")
+      travel 1.day + 15.minutes
+      story.update!(description: "Revised details")
+
+      [root_path, channel_path(channel.slug)].each do |feed|
+        get feed
+        expect(listed_publications).to eq([publication_path(newer), path])
+        first, second = page.css("main article")
+        expect(first.text).not_to include("Edited")
+        expect(second.text.squish).to include("Corrected report", "December 17, 2026 UTC · Edited", "Revised details")
+        link = second.at_css("a[href='#{path}']")
+        expect(link.text.squish).to eq("December 17, 2026")
+        expect(link.at_css("time")["datetime"]).to eq(story.published_at.utc.iso8601)
+        expect(second.css("time").size).to eq(1)
+        expect(second.at_css("details")).to be_nil
+      end
+
+      get path
+      article = page.at_css("main article")
+      expect(article.text.squish).to include("Corrected report", "December 17, 2026 UTC · Edited", "Revised details")
+      dates = article.css("time").map { |time| time["datetime"] }
+      expect(dates).to eq([story.published_at.utc.iso8601, story.edited_at.utc.iso8601])
+      expect(article.at_css("details summary").text.squish).to eq("· Edited")
+      expect(article.at_css("details time").text).to eq("Last edited on December 19, 2026 at 00:15 UTC")
+      expect(response.body).not_to include("Initial report", "December 18, 2026")
+    end
+  end
+
   it "retains the full text at the publication limits in both feeds and in the detail" do
     title = "T" * 200
     description = "First line.\n".ljust(10_000, "W")

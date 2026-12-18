@@ -1,10 +1,11 @@
+<%# locals: (publication:, title_id: nil) %>
 <% published_at = publication.published_at.utc %>
 <div class="text-sm leading-6">
   <%= link_to publication.channel.name, channel_path(publication.channel.slug), class: "font-semibold underline underline-offset-4" %>
-  <p class="text-muted-foreground">
+  <div class="text-muted-foreground">
     @<%= publication.author.username %> <span aria-hidden="true">·</span>
     <span class="inline-block">
-      <% if local_assigns[:title_id] %>
+      <% if title_id %>
         <% date_id = dom_id(publication, :date) %>
         <%= link_to publication_path(publication), class: "underline underline-offset-4",
           aria: { labelledby: "#{date_id} #{title_id}" }, data: { publication_card_target: "permalink" } do %>
@@ -15,5 +16,18 @@
       <% end %>
       UTC
     </span>
-  </p>
+    <% if publication.edited_at %>
+      <% if title_id %>
+        <span class="inline-block"><span aria-hidden="true">·</span> <%= t("publications.edited") %></span>
+      <% else %>
+        <% edited_at = publication.edited_at.utc %>
+        <details class="inline">
+          <summary class="inline-block cursor-pointer [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true">·</span> <span class="underline decoration-dotted underline-offset-4"><%= t("publications.edited") %></span>
+          </summary>
+          <%= time_tag edited_at, l(edited_at, format: :publication_edit), class: "block" %>
+        </details>
+      <% end %>
+    <% end %>
+  </div>
 </div>

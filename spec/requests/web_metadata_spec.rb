@@ -95,6 +95,32 @@ RSpec.describe "Web identity and sharing", type: :request do
     expect(head.to_html).not_to include(author.email, author.username, story.attempt_id)
   end
 
+  it "refreshes the public preview at the same URL after an edit" do
+    path = publication_path(story)
+    get path
+    expect(meta("property", "og:title")).to include("observations")
+    expect(meta("name", "twitter:description")).to include("Water.")
+
+    story.update!(title: "Revised <reading>", description: "New level.\nStay clear.")
+    get path
+    title = "Revised <reading> | Lumetral"
+    excerpt = "New level. Stay clear."
+    expect(canonical).to eq("#{origin}#{path}")
+    expect(meta("property", "og:url")).to eq(canonical)
+    expect(meta("property", "og:title")).to eq(title)
+    expect(meta("name", "twitter:title")).to eq(title)
+    expect(meta("property", "og:description")).to eq(excerpt)
+    expect(meta("name", "twitter:description")).to eq(excerpt)
+    expect(head.to_html).not_to include("observations", "Water.")
+
+    allow(Rails.configuration.x.lumetral).to receive(:public_origin).and_return(nil)
+    get path
+    expect(head.at_css("title").text).to eq(title)
+    expect(meta("name", "description")).to eq(excerpt)
+    expect(canonical).to be_nil
+    expect(head.css("meta[property^='og:'], meta[name^='twitter:']")).to be_empty
+  end
+
   it "serves generic noindex metadata for a future or missing publication" do
     ids = [story.id, SecureRandom.uuid]
     travel_to(1.day.ago) do

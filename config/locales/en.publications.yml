@@ -1,7 +1,11 @@
 en:
+  time:
+    formats:
+      publication_edit: "Last edited on %B %d, %Y at %H:%M UTC"
   publications:
     new: Create publication
     edit: Edit publication
+    edited: Edited
     save: Save changes
     saving: Saving…
     save_failed: We couldn’t confirm your changes. Your draft is here. Try again.
