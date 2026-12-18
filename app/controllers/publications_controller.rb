@@ -1,7 +1,8 @@
 class PublicationsController < ApplicationController
   before_action :prevent_indexing
   before_action :no_store
-  after_action :verify_policy_scoped, only: :show
+  before_action :load_publication, only: %i[show edit]
+  after_action :verify_policy_scoped, only: %i[show edit]
   after_action :verify_authorized, except: :show
 
   rescue_from Pundit::NotAuthorizedError, with: :reject_composer
@@ -52,15 +53,29 @@ class PublicationsController < ApplicationController
   end
 
   def show
-    @publication = policy_scope(Publication).includes(:author, :channel).find_by(id: params[:id])
-    render :unavailable, status: :not_found, locals: { retry_path: nil } unless @publication
-  rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::StatementInvalid => error
-    skip_policy_scope
-    report_public_read_failure(error)
-    render :unavailable, locals: { retry_path: publication_path(request.path_parameters.fetch(:id)) }
+  end
+
+  def edit
+    authorize @publication
+  rescue Pundit::NotAuthorizedError
+    render_missing_publication
   end
 
   private
+
+  def load_publication
+    id = request.path_parameters.fetch(:id)
+    @publication = policy_scope(Publication).includes(:author, :channel).find_by(id:)
+    render_missing_publication unless @publication
+  rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::StatementInvalid => error
+    report_public_read_failure(error)
+    retry_path = action_name == "edit" ? edit_publication_path(id) : publication_path(id)
+    render :unavailable, locals: { retry_path: }
+  end
+
+  def render_missing_publication
+    render :unavailable, status: :not_found, locals: { retry_path: nil }
+  end
 
   def submitted_publication
     slug = params[:origin_channel]

@@ -1,6 +1,7 @@
 en:
   publications:
     new: Create publication
+    edit: Edit publication
     members_only: You can only publish in channels you belong to.
     no_channels_title: No channels to publish in
     no_channels: Join or create a channel before publishing.

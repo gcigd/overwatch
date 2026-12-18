@@ -1,0 +1,19 @@
+<% content_for :title, t("publications.edit") %>
+
+<section class="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+  <h1 id="edit-publication-title" class="text-2xl font-semibold tracking-tight sm:text-3xl"><%= t("publications.edit") %></h1>
+
+  <div class="auth-card" role="form" aria-labelledby="edit-publication-title">
+    <div class="border-b border-border pb-4">
+      <%= render "fixed_channel", channel: @publication.channel %>
+    </div>
+
+    <%= fields_for @publication do |form| %>
+      <%= render "text_fields", form: form, publication_fields: @publication, errors: @publication.errors %>
+    <% end %>
+
+    <div class="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
+      <%= link_to t("channels.cancel"), publication_path(@publication), class: "auth-button auth-outline border-muted-foreground" %>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,8 @@
+<%# locals: (channel:) %>
+<dl class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+  <dt class="font-medium"><%= t("publications.channel") %></dt>
+  <dd class="flex min-w-0 flex-wrap items-baseline gap-x-2">
+    <span class="[overflow-wrap:anywhere]"><%= channel.name %></span>
+    <span class="text-xs text-muted-foreground [overflow-wrap:anywhere]">/<%= channel.slug %></span>
+  </dd>
+</dl>

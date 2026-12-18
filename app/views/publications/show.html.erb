@@ -23,7 +23,7 @@
     <% if link_data %>
       <div class="flex items-center gap-2">
         <span class="text-sm font-medium" role="status" data-publication-link-target="status"></span>
-        <%= render "publications/actions", copy_action: "publication-link#copy" %>
+        <%= render "publications/actions", edit_path: edit_publication_path(@publication), copy_action: "publication-link#copy" %>
       </div>
     <% end %>
   </div>
