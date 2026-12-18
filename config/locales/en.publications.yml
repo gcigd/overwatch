@@ -29,6 +29,8 @@ en:
       empty: No actions available yet.
       edit: Edit
       copy_link: Copy link
+      copied: Link copied
+      copy_manually: Copy the link manually
       delete: Delete
     feed:
       title: Recent publications

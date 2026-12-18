@@ -19,6 +19,7 @@ export default class extends Controller {
   open(index = 0) {
     this.panelTarget.hidden = false
     this.triggerTarget.setAttribute("aria-expanded", "true")
+    this.dispatch("open")
     this.items.at(index)?.focus()
   }
 
