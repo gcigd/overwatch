@@ -44,6 +44,7 @@ RSpec.describe "Publication actions", type: :request do
     get publication_path(publication)
 
     panel = page.at_css("#publication-actions")
+    expect(panel.parent["data-action"].split).to include("mousedown->publication-actions#preserveButtonFocus")
     button = panel.at_css("button[type=button]")
     expect(button.text.squish).to eq("Copy link")
     expect(button["data-action"].split).to eq(%w[publication-link#copy publication-actions#close])

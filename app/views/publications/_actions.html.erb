@@ -1,6 +1,7 @@
 <%# locals: (edit_path: nil, copy_action: nil, delete_action: nil) %>
 <div class="relative shrink-0" hidden data-controller="publication-actions"
-  data-action="keydown->publication-actions#navigate pointerdown@document->publication-actions#dismiss
+  data-action="keydown->publication-actions#navigate mousedown->publication-actions#preserveButtonFocus
+    pointerdown@document->publication-actions#dismiss
     focusin@document->publication-actions#dismiss pagehide@window->publication-actions#hide">
   <button type="button" id="publication-actions-trigger" aria-label="<%= t("publications.actions.label") %>"
     aria-controls="publication-actions" aria-expanded="false"
