@@ -28,6 +28,10 @@ RSpec.describe "Text publications", type: :request do
     page.css("main a").find { |link| link.text == "Cancel" }["href"]
   end
 
+  def channel_select
+    page.at_css("select[name='publication[channel_id]']")
+  end
+
   it "offers the composer from a member's channel and only lists the account's memberships" do
     unjoined = Channel.create!(owner: outsider, name: "Unjoined channel", description: "Other updates", slug: "unjoined")
     channel
@@ -39,13 +43,19 @@ RSpec.describe "Text publications", type: :request do
 
     get new_publication_path(channel: channel.slug)
     expect(response).to have_http_status(:ok)
-    expect(page.css("input[name='publication[channel_id]']").map { |input| input["value"] }).to contain_exactly(channel.id.to_s, other_channel.id.to_s)
-    expect(page.at_css("input[name='publication[channel_id]'][checked]")["value"]).to eq(channel.id.to_s)
+    expect(page.at_css("label[for='#{channel_select['id']}']").text).to eq("Channel")
+    expect(channel_select.key?("required")).to be(true)
+    expect(channel_select.css("option").map { |option| [option["value"], option.text] }).to eq([
+      ["", "Select a channel"], [other_channel.id.to_s, "Hill Watch (/hill-watch)"], [channel.id.to_s, "River Watch (/river-watch)"]
+    ])
+    expect(channel_select.at_css("option[selected]")["value"]).to eq(channel.id.to_s)
     expect(cancel_path).to eq(channel_path(channel.slug))
     expect(response.body).not_to include(unjoined.name)
     attempt = page.at_css("input[name='publication[attempt_id]']")["value"]
-    get new_publication_path
+    get new_publication_path(channel: unjoined.slug)
     expect(page.at_css("input[name='publication[attempt_id]']")["value"]).not_to eq(attempt)
+    expect(channel_select.at_css("option")["value"]).to eq("")
+    expect(channel_select.at_css("option[selected]")).to be_nil
     expect(cancel_path).to eq(root_path)
   end
 
@@ -55,6 +65,8 @@ RSpec.describe "Text publications", type: :request do
 
     get new_publication_path
     expect(page.at_css("input[type=hidden][name='publication[channel_id]']")["value"]).to eq(channel.id.to_s)
+    expect(channel_select).to be_nil
+    expect(page.css("main dl dd span").map(&:text)).to eq(["River Watch", "/river-watch"])
     expect(cancel_path).to eq(root_path)
   end
 
@@ -64,20 +76,41 @@ RSpec.describe "Text publications", type: :request do
 
     expect { submit(attributes) }.not_to change(Publication, :count)
     expect(response).to have_http_status(:forbidden)
-    choices = page.css("input[name='publication[channel_id]']")
-    expect(choices.size).to eq(1)
-    expect(choices.first["type"]).to eq("radio")
-    expect(choices.first["value"]).to eq(replacement.id.to_s)
-    expect(choices.first.key?("required")).to be(true)
-    expect(choices.first.key?("checked")).to be(false)
+    expect(channel_select.css("option").map { |option| option["value"] }).to eq(["", replacement.id.to_s])
+    expect(channel_select.at_css("option[selected]")).to be_nil
+    expect(channel_select.key?("required")).to be(true)
+    expect(channel_select["aria-invalid"]).to eq("true")
+    expect(page.at_css("##{channel_select['aria-describedby']}").text).to include("Join the selected channel")
     expect(page.at_css("input[name='publication[attempt_id]']")["value"]).to eq(attempt_id)
+    expect(page.at_css("input[name='publication[title]']")["value"]).to eq(attributes[:title])
     expect(page.at_css("textarea").text).to eq(attributes[:description])
 
-    expect { submit(attributes.except(:channel_id)) }.not_to change(Publication, :count)
+    expect { submit(attributes.merge(channel_id: "")) }.not_to change(Publication, :count)
     expect(response).to have_http_status(:unprocessable_content)
-    expect(page.css("input[name='publication[channel_id]'][checked]")).to be_empty
+    expect(channel_select.at_css("option[selected]")).to be_nil
+    expect(channel_select["aria-describedby"]).to eq("channel-error")
+    expect(page.at_css("#channel-error").text).to eq("Select a channel.")
     expect { submit(attributes.merge(channel_id: replacement.id)) }.to change(Publication, :count).by(1)
     expect(Publication.sole).to have_attributes(channel: replacement, attempt_id:)
+  end
+
+  it "requires a new choice after the original membership is removed while composing" do
+    replacement = other_channel
+    channel.channel_memberships.create!(user: outsider)
+    replacement.channel_memberships.create!(user: outsider)
+    cookies[:overwatch_access] = session_cookie_for(outsider)
+
+    get new_publication_path(channel: channel.slug)
+    expect(channel_select.at_css("option[selected]")["value"]).to eq(channel.id.to_s)
+    channel.channel_memberships.find_by!(user: outsider).destroy!
+
+    expect { submit(attributes, origin_channel: channel.slug) }.not_to change(Publication, :count)
+    expect(response).to have_http_status(:forbidden)
+    expect(channel_select.css("option").map { |option| option["value"] }).to eq(["", replacement.id.to_s])
+    expect(channel_select.at_css("option[selected]")).to be_nil
+    expect(cancel_path).to eq(channel_path(channel.slug))
+    expect { submit(attributes.merge(channel_id: replacement.id), origin_channel: channel.slug) }.to change(Publication, :count).by(1)
+    expect(Publication.sole).to have_attributes(channel: replacement, author: outsider, attempt_id:)
   end
 
   it "shows a useful empty state to accounts without a membership" do
@@ -85,6 +118,8 @@ RSpec.describe "Text publications", type: :request do
     get new_publication_path
     expect(response.body).to include("Join or create a channel before publishing.")
     expect(page.at_css("form[action='#{create_publication_path}']")).to be_nil
+    expect(page.at_css("main a[href='#{channels_path}']")).to be_present
+    expect(page.at_css("main a[href='#{new_channel_path}']")).to be_present
   end
 
   it "requires a session to compose and publish" do
@@ -158,6 +193,8 @@ RSpec.describe "Text publications", type: :request do
         end.not_to change(Publication, :count)
         expect(response).to have_http_status(:unauthorized)
         expect(page.at_css("textarea").text).to eq(attributes[:description])
+        expect(page.at_css("input[type=hidden][name='publication[channel_id]']")["value"]).to eq(channel.id.to_s)
+        expect(page.at_css("input[type=hidden][name='publication[attempt_id]']")["value"]).to eq(attempt_id)
         expect(cancel_path).to eq(channel_path(channel.slug))
         expect(page.at_css("input[name=origin_channel]")["value"]).to eq(origin)
         expired_session_token = form_token
@@ -230,13 +267,14 @@ RSpec.describe "Text publications", type: :request do
   end
 
   it "keeps the attempt, channel and text after a validation error and allows correction" do
+    other_channel
     cookies[:overwatch_access] = session_cookie_for(author)
     submit(attributes.merge(title: " " * 201))
     expect(response).to have_http_status(:unprocessable_content)
     expect(page.at_css("input[name='publication[attempt_id]']")["value"]).to eq(attempt_id)
     expect(page.at_css("input[name='publication[title]'][aria-invalid=true]")["value"]).to eq(" " * 201)
     expect(page.at_css("textarea").text).to eq(attributes[:description])
-    expect(page.at_css("input[name='publication[channel_id]']")["value"]).to eq(channel.id.to_s)
+    expect(channel_select.at_css("option[selected]")["value"]).to eq(channel.id.to_s)
 
     expect { submit(attributes) }.to change(Publication, :count).by(1)
     expect(response).to redirect_to(publication_path(Publication.sole))

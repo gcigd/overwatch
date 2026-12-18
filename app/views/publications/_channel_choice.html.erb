@@ -1,4 +1,5 @@
-<div class="space-y-4 border-b border-border pb-4">
+<% channel_error = @publication.errors[:channel].first %>
+<div class="space-y-2 border-b border-border pb-4">
   <% if @channels.empty? %>
     <%= form.hidden_field :channel_id %>
     <p class="text-sm"><%= t("publications.no_channels") %> <%= link_to t("channels.title"), channels_path,
@@ -14,22 +15,13 @@
       </dd>
     </dl>
   <% else %>
-    <%= tag.fieldset class: "space-y-3", aria: { describedby: ("channel-error" if @publication.errors[:channel].any?) } do %>
-      <legend class="text-sm font-medium"><%= t("publications.channel") %></legend>
-      <div class="grid gap-3 sm:grid-cols-2">
-        <% @channels.each do |channel| %>
-          <label class="flex min-h-16 min-w-0 items-center gap-3 rounded-lg border border-border p-3 text-sm hover:bg-accent has-checked:border-muted-foreground has-checked:bg-accent">
-            <%= form.radio_button :channel_id, channel.id, required: true, class: "size-4 shrink-0" %>
-            <span class="min-w-0 [overflow-wrap:anywhere]">
-              <span class="block font-medium"><%= channel.name %></span>
-              <span class="block text-xs text-muted-foreground">/<%= channel.slug %></span>
-            </span>
-          </label>
-        <% end %>
-      </div>
-    <% end %>
+    <% options = @channels.map { |channel| [t("publications.channel_option", name: channel.name, slug: channel.slug), channel.id] } %>
+    <% error_id = channel_error ? "channel-error" : ("publication-error" if @publication.errors.of_kind?(:base, :membership_required)) %>
+    <%= form.label :channel_id, t("publications.channel"), class: "block text-sm font-medium" %>
+    <%= form.select :channel_id, options, { include_blank: t("publications.select_channel") },
+      { required: true, class: "auth-field max-w-full", aria: { invalid: ("true" if error_id), describedby: error_id } } %>
   <% end %>
-  <% if @publication.errors[:channel].any? %>
-    <p id="channel-error" class="text-sm text-red-800"><%= @publication.errors[:channel].first %></p>
+  <% if channel_error %>
+    <p id="channel-error" class="text-sm text-red-800"><%= channel_error %></p>
   <% end %>
 </div>
