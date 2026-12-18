@@ -117,6 +117,9 @@ RSpec.describe "Passwordless access", type: :request do
       expect(response).to have_http_status(:bad_request), "POST #{path} returned #{response.status}"
     end
     expect(output.string).to include("Request log capture")
+    patch publication_path(SecureRandom.uuid), params: '{"publication":{"title":"malformed-private-body"',
+      headers: { "CONTENT_TYPE" => "application/json" }
+    expect(response).to have_http_status(:bad_request)
     expect(output.string).not_to include(email, code, challenge_token, proof, "malformed-private-body")
   ensure
     Rails.logger.stop_broadcasting_to(log_capture)

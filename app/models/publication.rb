@@ -5,6 +5,7 @@ class Publication < ApplicationRecord
 
   belongs_to :author, class_name: "User", inverse_of: :publications
   belongs_to :channel
+  has_many :edit_attempts, class_name: "PublicationEditAttempt"
 
   scope :recent_first, -> { order(published_at: :desc, id: :desc) }
   scope :before_cursor, ->(time, id) { where("(published_at, id) < (?, ?)", time, id) }

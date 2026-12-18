@@ -34,7 +34,7 @@ module Overwatch
 
     # Rails can log malformed request bodies before parameter filters run.
     config.middleware.insert_before Rails::Rack::Logger, Rails::Rack::SilenceRequest,
-      path: %r{\A/+(?:access|onboarding|(?:channels|events)/+create/+new)(?:[./]|\z)}
+      path: %r{\A/+(?:(?:access|onboarding|(?:channels|events)/+create/+new)(?:[./]|\z)|events/+[^/]+/*\z)}
     config.middleware.insert_before 0, Overwatch::HerokuRequest
 
     initializer "overwatch.encryption_keys", before: "active_record_encryption.configuration" do |app|

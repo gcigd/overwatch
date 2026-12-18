@@ -14,15 +14,19 @@ module PublicationContactWarning
   end
 
   def self.issue(publication)
-    verifier.generate(publication.composition_digest, expires_in: 10.minutes)
+    verifier.generate(publication.composition_digest, purpose: purpose(publication), expires_in: 10.minutes)
   end
 
   def self.confirmed?(publication, token)
-    verifier.verified(token) == publication.composition_digest
+    verifier.verified(token, purpose: purpose(publication)) == publication.composition_digest
+  end
+
+  def self.purpose(publication)
+    "edit:#{publication.id}:#{publication.lock_version}" if publication.persisted?
   end
 
   def self.verifier
     Rails.application.message_verifier(:publication_contact_warning)
   end
-  private_class_method :verifier
+  private_class_method :purpose, :verifier
 end

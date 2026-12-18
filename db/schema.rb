@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_222000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_233400) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -75,6 +75,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_222000) do
     t.uuid "attempt_id", null: false
   end
 
+  create_table "publication_edit_attempts", primary_key: ["publication_id", "attempt_id"], force: :cascade do |t|
+    t.uuid "publication_id", null: false
+    t.uuid "attempt_id", null: false
+    t.string "content_digest", limit: 64, null: false
+  end
+
   create_table "publications", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.bigint "author_id", null: false
     t.bigint "channel_id", null: false
@@ -120,6 +126,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_222000) do
   add_foreign_key "channels", "users", column: "owner_id"
   add_foreign_key "legal_acceptances", "users"
   add_foreign_key "publication_attempts", "users", column: "author_id", on_delete: :cascade
+  add_foreign_key "publication_edit_attempts", "publications", on_delete: :cascade
   add_foreign_key "publications", "channels"
   add_foreign_key "publications", "users", column: "author_id"
   add_foreign_key "sessions", "users"
