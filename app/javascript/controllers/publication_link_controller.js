@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["status", "manual", "address"]
+  static targets = ["trigger", "status", "manual", "address"]
   static values = { origin: String, path: String, copied: String }
 
   get origin() {
@@ -20,22 +20,29 @@ export default class extends Controller {
     const attempt = Symbol()
     this.attempt = attempt
     const address = this.origin + this.pathValue
-    const focus = document.activeElement
-
-    try {
-      await navigator.clipboard.writeText(address)
-    } catch {
+    const offerManualCopy = () => {
       if (this.attempt !== attempt) return
+      this.reset()
       this.manualTarget.hidden = false
       this.addressTarget.value = address
-      if (document.activeElement === focus) {
+      if (document.activeElement === this.triggerTarget) {
         this.addressTarget.focus()
         this.addressTarget.select()
       }
+    }
+
+    // Start writing during the click, before the menu closes or moves focus.
+    this.timer = window.setTimeout(offerManualCopy, 2000)
+    try {
+      await navigator.clipboard.writeText(address)
+    } catch {
+      // A missing API can throw synchronously, before the menu restores focus.
+      queueMicrotask(offerManualCopy)
       return
     }
 
     if (this.attempt !== attempt) return
+    window.clearTimeout(this.timer)
     this.statusTarget.textContent = this.copiedValue
     this.timer = window.setTimeout(() => this.reset(), 3000)
   }

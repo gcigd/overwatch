@@ -5,7 +5,7 @@
   <button type="button" id="publication-actions-trigger" aria-label="<%= t("publications.actions.label") %>"
     aria-controls="publication-actions" aria-expanded="false"
     class="auth-button auth-ghost min-w-11 px-2 aria-expanded:bg-card"
-    data-publication-actions-target="trigger" data-action="publication-actions#toggle">
+    data-publication-actions-target="trigger" data-publication-link-target="trigger" data-action="publication-actions#toggle">
     <svg width="20" height="18" viewBox="0 0 20 18" fill="currentColor" aria-hidden="true">
       <circle cx="3" cy="9" r="1.8"/><circle cx="10" cy="9" r="1.8"/><circle cx="17" cy="9" r="1.8"/>
     </svg>
@@ -25,7 +25,7 @@
     <% end %>
     <% if copy_action.present? %>
       <button type="button" class="auth-button auth-ghost w-full justify-start gap-3 px-3 py-2.5"
-        data-action="publication-actions#close <%= copy_action %>">
+        data-action="<%= copy_action %> publication-actions#close">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/>
         </svg>

@@ -46,7 +46,8 @@ RSpec.describe "Publication actions", type: :request do
     panel = page.at_css("#publication-actions")
     button = panel.at_css("button[type=button]")
     expect(button.text.squish).to eq("Copy link")
-    expect(button["data-action"].split).to eq(%w[publication-actions#close publication-link#copy])
+    expect(button["data-action"].split).to eq(%w[publication-link#copy publication-actions#close])
+    expect(link_data.at_css("[data-publication-link-target=trigger]")["aria-controls"]).to eq(panel["id"])
     expect(link_data["data-publication-link-copied-value"]).to eq("Link copied")
     expect(link_data.at_css("[role=status][data-publication-link-target=status]").text).to be_empty
     manual = link_data.at_css("label[hidden][data-publication-link-target=manual]")
