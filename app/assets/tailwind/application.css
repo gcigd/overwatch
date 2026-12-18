@@ -25,7 +25,7 @@
     @apply bg-canvas font-sans text-foreground;
   }
 
-  :where(a, button, input, select, textarea):focus-visible {
+  :where(a, button, input, select, textarea, .legal-document summary, .legal-document h2):focus-visible {
     outline: 2px solid var(--color-foreground);
     outline-offset: 3px;
   }
@@ -117,5 +117,32 @@ footer .site-nav-link[aria-current] {
     letter-spacing: calc(var(--code-cell-width) + var(--code-cell-gap) - 1ch);
     /* Give the native input room for the final character's spacing so it doesn't scroll. */
     width: calc(100% + var(--code-cell-gap) + 2px);
+  }
+}
+
+@media print {
+  body:has(.legal-document) {
+    display: block;
+    min-height: 0;
+    background: white;
+    color: black;
+  }
+
+  body:has(.legal-document) > :is(.skip-link, .site-header, footer) {
+    display: none;
+  }
+
+  .legal-document header,
+  .legal-document li {
+    break-inside: avoid;
+  }
+
+  .legal-document h2 {
+    break-after: avoid;
+  }
+
+  .legal-document :is(p, li) {
+    orphans: 3;
+    widows: 3;
   }
 }

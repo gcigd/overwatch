@@ -1,14 +1,17 @@
-<% content_for(:title, t("legal.document_names.terms")) %>
+<% sections = {
+    "who-operates-lumetral" => "1. Who operates Lumetral",
+    "your-account" => "2. Your account",
+    "what-you-post" => "3. What you post",
+    "rules-for-using-lumetral" => "4. Rules for using Lumetral",
+    "availability-and-changes" => "5. Availability and changes"
+  } %>
 
-<article lang="en" class="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-  <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl"><%= t("legal.document_names.terms") %></h1>
-  <p class="text-xs leading-5 text-muted-foreground"><%= t("legal.version", version: LegalAcceptance::CURRENT_VERSION) %></p>
-  <p class="leading-relaxed">
-    <strong>Effective date</strong> <time datetime="2026-12-13">December 13, 2026</time>
-  </p>
-
-  <section class="space-y-4">
-    <h2 class="text-xl font-semibold">1. Who operates Lumetral</h2>
+<%= render layout: "legal_documents/document", locals: { document: :terms, sections:,
+  related_document: :privacy, related_path: privacy_notice_path } do %>
+  <section class="space-y-3">
+    <h2 id="who-operates-lumetral" tabindex="-1" class="text-lg font-semibold sm:text-xl">
+      <%= sections.fetch("who-operates-lumetral") %>
+    </h2>
     <p class="leading-relaxed">
       Lumetral operates this free, advertising-free service at
       <a href="https://lumetral.com" class="wrap-break-word underline">lumetral.com</a>. You can contact
@@ -22,8 +25,10 @@
     </p>
   </section>
 
-  <section class="space-y-4">
-    <h2 class="text-xl font-semibold">2. Your account</h2>
+  <section class="space-y-3">
+    <h2 id="your-account" tabindex="-1" class="text-lg font-semibold sm:text-xl">
+      <%= sections.fetch("your-account") %>
+    </h2>
     <p class="leading-relaxed">
       You must be <strong>at least 16 years old</strong> to create an account. During registration, we
       ask you to confirm that you meet this requirement.
@@ -35,8 +40,10 @@
     </p>
   </section>
 
-  <section class="space-y-4">
-    <h2 class="text-xl font-semibold">3. What you post</h2>
+  <section class="space-y-3">
+    <h2 id="what-you-post" tabindex="-1" class="text-lg font-semibold sm:text-xl">
+      <%= sections.fetch("what-you-post") %>
+    </h2>
     <p class="leading-relaxed">
       You retain the rights you hold in the content you post. By submitting content, you grant Lumetral a
       non-exclusive, royalty-free permission to store, process and display it as needed to provide the
@@ -49,8 +56,10 @@
     </p>
   </section>
 
-  <section class="space-y-4">
-    <h2 class="text-xl font-semibold">4. Rules for using Lumetral</h2>
+  <section class="space-y-3">
+    <h2 id="rules-for-using-lumetral" tabindex="-1" class="text-lg font-semibold sm:text-xl">
+      <%= sections.fetch("rules-for-using-lumetral") %>
+    </h2>
     <p class="leading-relaxed">
       You must not use Lumetral to harass or threaten others, impersonate people, distribute spam or
       scams, publish another person's personal data without authorization, infringe third-party rights or
@@ -63,8 +72,10 @@
     </p>
   </section>
 
-  <section class="space-y-4">
-    <h2 class="text-xl font-semibold">5. Availability and changes</h2>
+  <section class="space-y-3">
+    <h2 id="availability-and-changes" tabindex="-1" class="text-lg font-semibold sm:text-xl">
+      <%= sections.fetch("availability-and-changes") %>
+    </h2>
     <p class="leading-relaxed">
       The service may change or be interrupted for maintenance, security or technical issues. Posts
       reflect the information their authors share. Verify the information before relying on it to make
@@ -79,15 +90,4 @@
       <a href="mailto:contacto@lumetral.com" class="wrap-break-word underline">contacto@lumetral.com</a>.
     </p>
   </section>
-
-  <hr class="border-border">
-  <nav aria-label="<%= t("legal.related_document") %>" class="space-y-6">
-    <p class="text-sm text-muted-foreground"><%= t("legal.related_document") %></p>
-    <div class="flex flex-wrap gap-x-6">
-      <%= link_to t("legal.document_names.privacy"), privacy_notice_path,
-        class: "inline-flex min-h-11 items-center text-sm underline underline-offset-4 sm:min-h-9" %>
-      <%= link_to t("legal.back_home"), root_path,
-        class: "inline-flex min-h-11 items-center text-sm underline underline-offset-4 sm:min-h-9" %>
-    </div>
-  </nav>
-</article>
+<% end %>
