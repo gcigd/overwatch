@@ -3,10 +3,18 @@
 <% content_for :canonical_path, publication_path(@publication) %>
 
 <article class="mx-auto max-w-3xl space-y-3 px-4 py-6 sm:px-6 sm:py-8">
-  <%= link_to root_path, class: "auth-button auth-ghost gap-2 px-2" do %>
-    <span aria-hidden="true">←</span>
-    <%= t("access.back_home") %>
-  <% end %>
+  <div class="flex items-center justify-between gap-1">
+    <%= link_to root_path, class: "auth-button auth-ghost gap-2 px-2" do %>
+      <span aria-hidden="true">←</span>
+      <%= t("access.back_home") %>
+    <% end %>
+    <% if policy(@publication).edit? %>
+      <% content_for :head do %>
+        <%= javascript_importmap_tags %>
+      <% end %>
+      <%= render "publications/actions" %>
+    <% end %>
+  </div>
 
   <div class="auth-card space-y-4 [overflow-wrap:anywhere]">
     <div class="space-y-2">

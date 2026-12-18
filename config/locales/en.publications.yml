@@ -24,6 +24,12 @@ en:
     invalid_attempt: This publication attempt is invalid. Open a new publication to continue.
     unavailable: Publication unavailable
     missing_help: This publication could not be found. Check the address or return home.
+    actions:
+      label: Publication actions
+      empty: No actions available yet.
+      edit: Edit
+      copy_link: Copy link
+      delete: Delete
     feed:
       title: Recent publications
       empty: No publications yet.
