@@ -3,6 +3,7 @@ en:
     new: Create publication
     information: Publication information
     members_only: You can only publish in channels you belong to.
+    no_channels_title: No channels to publish in
     no_channels: Join or create a channel before publishing.
     channel: Channel
     title: Title
@@ -21,10 +22,11 @@ en:
     renew_session_help: Sign in in another tab and return here to retry without losing the fields.
     invalid_attempt: This publication attempt is invalid. Open a new publication to continue.
     unavailable: Publication unavailable
+    missing_help: This publication could not be found. Check the address or return home.
     feed:
       title: Recent publications
       empty: No publications yet.
-      empty_help: Available content will appear here.
+      empty_help: New publications will appear here when they’re available.
       error_title: The action could not be completed
       unavailable: Publications could not be loaded. Try again.
       retry: Try again

@@ -25,6 +25,7 @@ RSpec.describe "Legal documents", type: :request do
       expect(article.at_css('a[href="mailto:contacto@lumetral.com"]')).to be_present
       expect(article.at_css("nav a[href='#{related_path}']")).to be_present
       expect(page.css("footer nav a").map { |link| link["href"] }).to eq(documents.keys)
+      expect(page.css("footer nav [aria-current='page']").map { |link| link["href"] }).to eq([path])
     end
   end
 
@@ -41,6 +42,7 @@ RSpec.describe "Legal documents", type: :request do
 
     expect(response).to have_http_status(:not_found)
     expect(response.body).to include("We couldn’t find this page.")
+    expect(Nokogiri::HTML5(response.body).at_css("footer [aria-current]")).to be_nil
   end
 
   it "returns 404 for a locale outside the first cut" do

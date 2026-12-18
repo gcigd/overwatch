@@ -18,16 +18,22 @@
 @layer base {
   html {
     color-scheme: light;
-    scroll-padding-top: 5rem;
+    scroll-padding-block-start: 5rem;
   }
 
   body {
-    @apply bg-canvas text-foreground;
+    @apply bg-canvas font-sans text-foreground;
   }
 
-  a:focus-visible {
+  :where(a, button, input, select, textarea):focus-visible {
     outline: 2px solid var(--color-foreground);
     outline-offset: 3px;
+  }
+
+  @media (forced-colors: none) {
+    input:is([type="radio"], [type="checkbox"]) {
+      accent-color: var(--color-foreground);
+    }
   }
 }
 
@@ -39,12 +45,18 @@
   top: 0.75rem;
 }
 
-header a[aria-current] {
-  @apply bg-accent;
+@media (width < 64rem) {
+  html:has(.site-header:not(.site-header-focused)) {
+    scroll-padding-block-start: 8rem;
+  }
 }
 
-@media (width < 40rem) {
-  html { scroll-padding-top: 7rem; }
+.site-nav-link[aria-current] {
+  @apply font-semibold underline decoration-2 underline-offset-4;
+}
+
+footer .site-nav-link[aria-current] {
+  @apply text-foreground;
 }
 
 @layer components {
@@ -53,23 +65,27 @@ header a[aria-current] {
   }
 
   .auth-field {
-    @apply min-h-11 w-full rounded-md border border-border bg-background px-3 text-base sm:min-h-9 sm:text-sm;
+    @apply min-h-11 w-full rounded-md border border-muted-foreground bg-background px-3 text-base leading-normal sm:min-h-9 sm:text-sm;
   }
 
   .auth-button {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md px-4 text-center text-sm font-medium sm:min-h-9;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md px-4 py-1.5 text-center text-sm leading-tight font-medium sm:min-h-9;
+  }
+
+  .auth-button:disabled, .auth-field:disabled {
+    @apply cursor-not-allowed opacity-50;
   }
 
   .auth-primary {
-    @apply bg-foreground text-background hover:opacity-90;
+    @apply border border-transparent bg-foreground text-background not-disabled:hover:opacity-90;
   }
 
   .auth-outline {
-    @apply border border-border bg-background hover:bg-accent;
+    @apply border border-border bg-background not-disabled:hover:bg-accent;
   }
 
   .auth-ghost {
-    @apply hover:bg-accent;
+    @apply border border-transparent not-disabled:hover:bg-accent;
   }
 
   .auth-error {
@@ -91,12 +107,12 @@ header a[aria-current] {
   }
 
   .auth-code span {
-    @apply h-11 rounded-md border border-border;
+    @apply h-11 rounded-md border border-muted-foreground sm:h-9;
     width: var(--code-cell-width);
   }
 
   .auth-code input {
-    @apply absolute inset-y-0 left-0 box-content bg-transparent font-mono text-lg outline-none;
+    @apply absolute inset-y-0 left-0 box-content bg-transparent text-lg tabular-nums outline-none;
     padding-left: calc((var(--code-cell-width) - 1ch) / 2);
     letter-spacing: calc(var(--code-cell-width) + var(--code-cell-gap) - 1ch);
     /* Give the native input room for the final character's spacing so it doesn't scroll. */

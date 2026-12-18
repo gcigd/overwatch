@@ -1,10 +1,21 @@
 <% content_for :title, title %>
 
-<section class="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-  <h1 class="text-2xl font-semibold sm:text-3xl"><%= title %></h1>
-  <% if retry_path %>
-    <p class="auth-error" role="alert"><%= t("public_navigation.read_error") %></p>
-    <%= link_to t("publications.feed.retry"), retry_path, class: "auth-button auth-outline" %>
-  <% end %>
-  <%= link_to back_label, back_path, class: "auth-button auth-ghost" %>
+<section class="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+  <div class="auth-card">
+    <div class="space-y-2">
+      <%= image_tag "/overwatch-mark.svg", size: "28x28", alt: "", class: "mb-3" %>
+      <h1 class="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl"><%= title %></h1>
+      <% if retry_path %>
+        <p class="auth-error mt-4" role="alert"><%= t("public_navigation.read_error") %></p>
+      <% else %>
+        <p class="text-sm leading-relaxed text-muted-foreground"><%= description %></p>
+      <% end %>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <% if retry_path %>
+        <%= link_to t("publications.feed.retry"), retry_path, class: "auth-button auth-primary" %>
+      <% end %>
+      <%= link_to back_label, back_path, class: class_names("auth-button", retry_path ? "auth-outline" : "auth-primary") %>
+    </div>
+  </div>
 </section>

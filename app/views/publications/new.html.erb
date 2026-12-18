@@ -7,14 +7,15 @@
   <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl"><%= t("publications.new") %></h1>
 
   <% if action_name == "new" && @channels.empty? %>
-    <div class="auth-card text-center">
-      <h2 class="text-xl font-semibold"><%= t("publications.no_channels") %></h2>
+    <%= render layout: "shared/empty_state", locals: {
+      heading: :h2, title: t("publications.no_channels_title"), description: t("publications.no_channels")
+    } do %>
       <div class="flex flex-col justify-center gap-3 sm:flex-row">
         <%= link_to t("channels.cancel"), cancel_path, class: "auth-button auth-ghost" %>
         <%= link_to t("channels.title"), channels_path, class: "auth-button auth-outline" %>
         <%= link_to t("channels.create"), new_channel_path, class: "auth-button auth-primary" %>
       </div>
-    </div>
+    <% end %>
   <% else %>
     <% content_for :head do %>
       <%= javascript_importmap_tags %>

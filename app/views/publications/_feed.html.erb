@@ -1,19 +1,20 @@
+<% action_style = local_assigns.fetch(:action_style, "auth-outline") %>
 <% if publications.nil? %>
   <div class="auth-card">
     <div class="auth-error space-y-1" role="alert">
       <p class="font-semibold"><%= t("publications.feed.error_title") %></p>
       <p><%= t("publications.feed.unavailable") %></p>
     </div>
-    <%= link_to t("publications.feed.retry"), retry_path, class: "auth-button auth-outline" %>
+    <%= link_to t("publications.feed.retry"), retry_path,
+      class: class_names("auth-button", action_style) %>
   </div>
 <% elsif publications.empty? %>
-  <div class="auth-card text-center">
-    <div class="space-y-3 p-6">
-      <%= content_tag heading, t("publications.feed.empty"), class: "text-xl font-semibold" %>
-      <p class="text-sm text-muted-foreground"><%= t("publications.feed.empty_help") %></p>
-    </div>
-    <%= link_to t("channels.title"), channels_path, class: "auth-button auth-outline" %>
-  </div>
+  <%= render layout: "shared/empty_state", locals: {
+    heading:, title: t("publications.feed.empty"), description: t("publications.feed.empty_help")
+  } do %>
+    <%= link_to t("channels.title"), channels_path,
+      class: class_names("auth-button", action_style) %>
+  <% end %>
 <% else %>
   <ol class="space-y-6" role="list">
     <%= render partial: "publications/feed_card", collection: publications, as: :publication, locals: { heading: } %>

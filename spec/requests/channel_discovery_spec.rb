@@ -20,6 +20,9 @@ RSpec.describe "Channel discovery and membership", type: :request do
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("No channels yet")
     expect(response.body).not_to include("Create channel", "Create a channel to get started.")
+    page = Nokogiri::HTML5(response.body)
+    expect(page.at_css("header [aria-current='page']")["href"]).to eq(channels_path)
+    expect(page.at_css("main a[href='#{root_path}']").text).to eq("Back to home")
   end
 
   it "offers channel creation to a signed-in account" do
@@ -63,6 +66,8 @@ RSpec.describe "Channel discovery and membership", type: :request do
     expect(response).to have_http_status(:ok)
     expect(response.body).to include(channel.name, "&lt;updates&gt;", "@#{owner.username}", "No publications yet.")
     expect(response.body).to include(access_path(channel: channel.slug), "Sign in to join")
+    page = Nokogiri::HTML5(response.body)
+    expect(page.at_css("header [aria-current='location']")["href"]).to eq(channels_path)
     expect(response.body).not_to include(owner.email, owner.email_key, other_member.username, "You are a member.")
     expect(response.headers["Cache-Control"]).to eq("no-store")
   end

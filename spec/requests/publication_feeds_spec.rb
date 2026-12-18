@@ -66,7 +66,7 @@ RSpec.describe "Public publication feeds", type: :request do
       expect(response).to have_http_status(:ok)
       expect(listed_publications).to be_empty
       expect(page.at_css("main").text).to include("No publications yet.")
-      expect(page.at_css("main a.auth-outline[href='#{channels_path}']")).to be_present
+      expect(page.css("main a[href='#{channels_path}']").map(&:text)).to include("Channels")
     end
     get publication_path(publication)
     expect(response).to have_http_status(:not_found)
@@ -91,7 +91,7 @@ RSpec.describe "Public publication feeds", type: :request do
       expect(response.headers["Cache-Control"]).to eq("no-store")
       expect(page.at_css("main [role=alert]").text).to include("Publications could not be loaded.")
       expect(response.body).not_to include("synthetic read error", "No publications yet.", publication.title)
-      retry_link = page.at_css("main a.auth-outline[href='#{path}']")
+      retry_link = page.at_css("main a[href='#{path}']")
       expect(retry_link.text).to eq("Try again")
 
       allow(Publication).to receive(:recent_first).and_call_original
@@ -155,8 +155,9 @@ RSpec.describe "Public publication feeds", type: :request do
 
     get next_path
     expect(response).to have_http_status(:service_unavailable)
-    retry_link = page.at_css("main a.auth-outline")
-    expect(retry_link["href"]).to eq(next_path)
+    retry_link = page.at_css("main a[href='#{next_path}']")
+    expect(retry_link.text).to eq("Try again")
+    expect(page.at_css("main a[href='#{channels_path}']").text).to eq("Back to channels")
 
     allow(Channel).to receive(:all).and_call_original
     get retry_link["href"]

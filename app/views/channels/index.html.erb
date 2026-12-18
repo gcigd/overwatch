@@ -2,20 +2,25 @@
 <% can_create_channel = policy(Channel.new(owner: current_user)).create? %>
 
 <section class="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-  <h1 class="text-2xl font-semibold sm:text-3xl"><%= t("channels.title") %></h1>
-  <p class="text-sm text-muted-foreground"><%= t("channels.directory_intro") %></p>
-  <% if can_create_channel %>
-    <%= link_to t("channels.create"), new_channel_path, class: "auth-button auth-primary" %>
-  <% end %>
+  <div class="space-y-2">
+    <h1 class="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl"><%= t("channels.title") %></h1>
+    <p class="text-sm leading-relaxed text-muted-foreground"><%= t("channels.directory_intro") %></p>
+  </div>
 
   <% if @channels.empty? %>
-    <div class="auth-card text-center">
-      <h2 class="text-xl font-semibold"><%= t("channels.empty") %></h2>
+    <%= render layout: "shared/empty_state", locals: {
+      heading: :h2, title: t("channels.empty"), description: t(can_create_channel ? "channels.empty_help" : "channels.public_empty_help")
+    } do %>
       <% if can_create_channel %>
-        <p class="text-sm text-muted-foreground"><%= t("channels.empty_help") %></p>
+        <%= link_to t("channels.create"), new_channel_path, class: "auth-button auth-primary" %>
+      <% else %>
+        <%= link_to t("access.back_home"), root_path, class: "auth-button auth-primary" %>
       <% end %>
-    </div>
+    <% end %>
   <% else %>
+    <% if can_create_channel %>
+      <%= link_to t("channels.create"), new_channel_path, class: "auth-button auth-primary" %>
+    <% end %>
     <ul class="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
       <% @channels.each do |channel| %>
         <li>

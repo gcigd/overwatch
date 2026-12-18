@@ -38,6 +38,8 @@ RSpec.describe "Passwordless access", type: :request do
     get access_path
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("Your email stays private.")
+    page = Nokogiri::HTML5(response.body)
+    expect(page.css("header nav a").map { |link| [link.text, link["href"]] }).to eq([["Explore publications", root_path]])
     expect(response.headers["Cache-Control"]).to eq("no-store")
 
     get member_path

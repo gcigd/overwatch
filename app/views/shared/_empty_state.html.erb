@@ -1,0 +1,8 @@
+<div class="auth-card text-center">
+  <div class="space-y-2 py-2">
+    <%= image_tag "/overwatch-mark.svg", size: "28x28", alt: "", class: "mx-auto mb-3" %>
+    <%= content_tag heading, title, class: "text-xl leading-snug font-semibold tracking-tight" %>
+    <p class="text-sm leading-relaxed text-muted-foreground"><%= description %></p>
+  </div>
+  <%= yield %>
+</div>
