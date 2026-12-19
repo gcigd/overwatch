@@ -312,15 +312,15 @@ RSpec.describe "Deleting a publication", type: :request do
     end
 
     # Wait for PostgreSQL to confirm contention before releasing the first writer.
-    def blocked_request(method, url, params)
+    def blocked_request(method, url, headers: {}, **params)
       client = open_session
       client.cookies[:overwatch_access] = cookie
       pid = Queue.new
       worker = Thread.new do
         Publication.with_connection do |connection|
           pid << Integer(connection.select_value("SELECT pg_backend_pid()"))
-          client.public_send(method, url, params:)
-          client.response.status
+          client.public_send(method, url, params:, headers:)
+          client.response
         end
       end
       (@workers ||= []) << worker
@@ -329,7 +329,7 @@ RSpec.describe "Deleting a publication", type: :request do
         Publication.with_connection do |connection|
           # Poll the live lock graph, bypassing the request's query cache.
           until connection.execute("SELECT 1 WHERE cardinality(pg_blocking_pids(#{process})) > 0").any?
-            raise "Request completed without contention (#{worker.value})" unless worker.alive?
+            raise "Request completed without contention (#{worker.value.status})" unless worker.alive?
             sleep 0.01
           end
         end
@@ -343,18 +343,39 @@ RSpec.describe "Deleting a publication", type: :request do
         worker = blocked_request(:delete, path, deletion_token: token)
         publication.update!(title: "Newer version")
       end
-      expect(worker.value).to eq(409)
+      expect(worker.value.status).to eq(409)
       expect(publication.reload.title).to eq("Newer version")
     end
 
-    it "rechecks a session revoked while waiting for the publication" do
-      worker = nil
+    it "rejects both edits and deletion if the session is revoked while waiting for the publication" do
+      get edit_publication_path(publication)
+      edit_token = page.at_css("input[name=edit_token]")["value"]
+      saved = publication.reload.attributes
       publication.with_lock do
-        worker = blocked_request(:delete, path, deletion_token: token)
+        blocked_request(:delete, path, deletion_token: token)
+        blocked_request(:patch, path, edit_token:, publication: { title: "Late update", description: "Late text" })
         author.sessions.sole.destroy!
       end
-      expect(worker.value).to eq(404)
-      expect(Publication.exists?(publication.id)).to be(true)
+      expect(@workers.map { |worker| worker.value.status }).to eq([404, 404])
+      expect(publication.reload.attributes).to eq(saved)
+      expect(publication.edit_attempts).to be_empty
+    end
+
+    it "keeps only the same-origin draft if the session expires during the lock wait" do
+      get edit_publication_path(publication)
+      edit_token = page.at_css("input[name=edit_token]")["value"]
+      draft = { title: "Pending report", description: "Pending text" }
+      worker = nil
+      publication.with_lock do
+        worker = blocked_request(:patch, path, headers: { "Origin" => "http://www.example.com" }, edit_token:, publication: draft)
+        author.sessions.sole.update!(expires_at: 1.second.ago)
+      end
+      result = worker.value
+      expect(result.status).to eq(401)
+      expect(result.body).to include(draft[:title], draft[:description], "Sign in in another tab")
+      expect(result.body).not_to include(publication.description, channel.name)
+      expect(publication.reload.lock_version).to eq(0)
+      expect(publication.edit_attempts).to be_empty
     end
 
     it "serializes a duplicate, a pending edit and a creation replay behind a real deletion" do
@@ -370,7 +391,7 @@ RSpec.describe "Deleting a publication", type: :request do
       end
       delete path, params: { deletion_token: valid }
       expect(response).to redirect_to(channel_path(channel.slug))
-      expect(@workers.map(&:value)).to eq([404, 404, 410])
+      expect(@workers.map { |worker| worker.value.status }).to eq([404, 404, 410])
       expect(Publication.where(author:).count).to eq(0)
       expect(PublicationAttempt.where(author:).count).to eq(1)
     end

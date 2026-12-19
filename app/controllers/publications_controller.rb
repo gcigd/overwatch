@@ -71,11 +71,16 @@ class PublicationsController < ApplicationController
     outcome = Publication.transaction do
       @publication = policy_scope(Publication).lock.includes(:channel).find(@publication_id)
       authorize @publication
+      next :unauthorized unless write_session_active?
+
       save_edit
     end
 
-    if outcome == :ok
+    case outcome
+    when :ok
       redirect_to publication_path(@publication), status: :see_other
+    when :unauthorized
+      render_expired_edit
     else
       render :edit, status: outcome
     end
@@ -92,8 +97,7 @@ class PublicationsController < ApplicationController
       @publication = policy_scope(Publication).lock.find(@publication_id)
       authorize @publication
 
-      # The session may have expired or been revoked while waiting for the row.
-      raise Pundit::NotAuthorizedError unless current_session.reload.expires_at.future?
+      raise Pundit::NotAuthorizedError unless write_session_active?
       raise ActiveRecord::StaleObjectError.new(@publication, "destroy") unless @publication.lock_version == @deletion_version
 
       channel_slug = @publication.channel.slug
@@ -113,6 +117,15 @@ class PublicationsController < ApplicationController
   end
 
   private
+
+  def write_session_active?
+    # The session may have expired or been revoked while waiting for the publication lock.
+    return true if current_session.reload.expires_at.future?
+
+    @current_session = nil
+  rescue ActiveRecord::RecordNotFound
+    @current_session = nil
+  end
 
   def deletion_verifier
     Rails.application.message_verifier(:publication_deletion)
@@ -156,13 +169,18 @@ class PublicationsController < ApplicationController
     @submitted_publication_fields = { title: fields[:title], description: fields[:description] }
     return head :bad_request unless @submitted_publication_fields.values.all? { |value| value.nil? || value.is_a?(String) }
 
-    # An expired browser session may recover its own input, never the stored record.
-    if request.origin == request.base_url && !current_user
-      @session_required = true
-      render :edit, status: :unauthorized
-    end
+    render_expired_edit unless current_user
   rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed
     render_edit_retry
+  end
+
+  def render_expired_edit
+    return render_missing_publication unless request.origin == request.base_url
+
+    # An expired browser session may recover its own input, never the stored record.
+    @publication = nil
+    @session_required = true
+    render :edit, status: :unauthorized
   end
 
   def save_edit
