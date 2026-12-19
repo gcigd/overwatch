@@ -327,6 +327,53 @@ RSpec.describe "Text publications", type: :request do
     expect { submit(attributes) }.to change(Publication, :count).by(1)
   end
 
+  it "replays the original creation after an edit without reverting the new text" do
+    cookies[:overwatch_access] = session_cookie_for(author)
+    submit(attributes)
+    original = Publication.sole
+    changes = { title: "Latest level", description: "Water is falling." }
+    original.update!(changes)
+    saved = original.reload.attributes
+
+    expect { submit(attributes) }.not_to change(Publication, :count)
+    expect(response).to redirect_to(publication_path(original))
+    expect { submit(attributes.merge(changes)) }.not_to change(Publication, :count)
+    expect(response).to have_http_status(:conflict)
+    expect(original.reload.attributes).to eq(saved)
+  end
+
+  it "never recreates a deleted publication or echoes its text on a repeated attempt" do
+    cookies[:overwatch_access] = session_cookie_for(author)
+    submit(attributes)
+    original = Publication.sole
+    original.update!(title: "Latest reading")
+    original.destroy!
+
+    [attributes, attributes.merge(title: "Another title", channel_id: other_channel.id)].each do |retry_fields|
+      expect { submit(retry_fields) }.not_to change(Publication, :count)
+      expect(response).to have_http_status(:gone)
+      expect(response.headers["Cache-Control"]).to eq("no-store")
+      expect(response.body).not_to include(attributes[:title], attributes[:description], "Latest reading", attempt_id)
+    end
+
+    expect { submit(attributes.merge(attempt_id: SecureRandom.uuid)) }.to change(Publication, :count).by(1)
+    channel.channel_memberships.create!(user: outsider)
+    cookies[:overwatch_access] = session_cookie_for(outsider)
+    expect { submit(attributes) }.to change(Publication, :count).by(1)
+    expect(outsider.publications.sole.attempt_id).to eq(attempt_id)
+  end
+
+  it "protects an attempt written by an older process after the migration" do
+    cookies[:overwatch_access] = session_cookie_for(author)
+    original = Publication.new(attributes.merge(author:))
+    Publication.insert!(attributes.merge(author_id: author.id, published_at: Time.current, content_digest: original.composition_digest))
+    expect(PublicationAttempt.count).to eq(0)
+
+    Publication.sole.destroy!
+    expect { submit(attributes) }.not_to change(Publication, :count)
+    expect(response).to have_http_status(:gone)
+  end
+
   it "lets the same attempt recover a publication when the commit acknowledgement is lost" do
     cookies[:overwatch_access] = session_cookie_for(author)
     lost_acknowledgement = true

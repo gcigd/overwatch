@@ -1,5 +1,5 @@
 <% focused = %w[sessions registrations].include?(controller_name) %>
-<% can_publish = !focused && policy(Publication).new? %>
+<% can_publish = !focused && current_user && policy(Publication).new? %>
 <header class="<%= class_names("site-header sticky top-0 z-10 border-b border-border bg-background", "site-header-focused" => focused) %>">
   <div class="<%= class_names("mx-auto grid min-h-16 max-w-3xl grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 px-4 sm:gap-x-3 sm:px-6",
     "lg:max-w-5xl" => controller_name == "sessions") %>">

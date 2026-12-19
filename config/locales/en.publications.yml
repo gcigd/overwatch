@@ -1,6 +1,20 @@
 en:
+  time:
+    formats:
+      publication_edit: "Last edited on %B %d, %Y at %H:%M UTC"
   publications:
     new: Create publication
+    edit: Edit publication
+    edited: Edited
+    save: Save changes
+    saving: Saving…
+    save_failed: We couldn’t confirm your changes. Your draft is here. Try again.
+    compare: Open the current version in a new tab
+    edit_warning:
+      review: Review the information before saving
+      warning: We found an email address or phone number. Check your text before saving. Detection is limited and does not anonymize your text.
+      confirm: I reviewed this content and want to save my changes.
+      confirm_help: If you change the text, we’ll check it again.
     members_only: You can only publish in channels you belong to.
     no_channels_title: No channels to publish in
     no_channels: Join or create a channel before publishing.
@@ -24,6 +38,25 @@ en:
     invalid_attempt: This publication attempt is invalid. Open a new publication to continue.
     unavailable: Publication unavailable
     missing_help: This publication could not be found. Check the address or return home.
+    actions:
+      label: Publication actions
+      empty: No actions available yet.
+      edit: Edit
+      copy_link: Copy link
+      copied: Link copied
+      copy_manually: Copy the link manually
+      delete: Delete
+    deletion:
+      question: Delete publication?
+      warning: This publication will be permanently deleted. This action cannot be undone.
+      confirm: Delete publication
+      pending: Deleting…
+      deleted: Publication deleted
+      review: Review publication
+      open: Open publication
+      conflict: This publication changed. Review the latest version and confirm again if you still want to delete it.
+      expired: This confirmation expired. Open the publication and try again.
+      failed: We couldn’t confirm the deletion. Open the publication to check its status before trying again.
     feed:
       title: Recent publications
       empty: No publications yet.
@@ -40,6 +73,7 @@ en:
               attempt_conflict: This attempt already published different content. Open a new publication to continue.
               membership_required: Join the selected channel before publishing.
               session_changed: Your session changed. Review your publication and try again.
+              edit_conflict: This publication changed since you opened it. Your draft is below. Compare it with the current version and make your changes there.
               temporarily_unavailable: The publication could not be saved. Try again.
             channel:
               required: Select a channel.

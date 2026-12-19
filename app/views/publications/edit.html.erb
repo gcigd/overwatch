@@ -1,0 +1,45 @@
+<% content_for :title, t("publications.edit") %>
+<% content_for :head do %>
+  <%= javascript_importmap_tags %>
+<% end %>
+<% path = publication_path(@publication || @publication_id) %>
+<% errors = @publication&.errors %>
+<% conflict = errors&.of_kind?(:base, :edit_conflict) %>
+
+<section class="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+  <h1 id="edit-publication-title" class="text-2xl font-semibold tracking-tight sm:text-3xl"><%= t("publications.edit") %></h1>
+
+  <%= form_with model: (@publication || false), scope: :publication, url: path, method: :patch,
+    class: "auth-card", aria: { labelledby: "edit-publication-title" },
+    data: { controller: "channel-form publication-confirmation",
+      action: "submit->channel-form#submit pageshow@window->channel-form#restore input->publication-confirmation#update",
+      channel_form_pending_label_value: t("publications.saving") } do |form| %>
+    <%= hidden_field_tag :edit_token, @edit_token %>
+    <% if @session_required %>
+      <%= render "renew_session" %>
+    <% elsif !@publication || errors[:base].any? %>
+      <div class="auth-error space-y-2" role="alert" tabindex="-1" autofocus>
+        <p><%= @publication ? errors[:base].first : t("publications.save_failed") %></p>
+        <% if conflict %>
+          <%= link_to t("publications.compare"), edit_publication_path(@publication), target: "_blank",
+            rel: "noopener", class: "underline underline-offset-4" %>
+        <% end %>
+      </div>
+    <% end %>
+    <% if @publication %>
+      <div class="border-b border-border pb-4">
+        <%= render "fixed_channel", channel: @publication.channel %>
+      </div>
+    <% end %>
+
+    <%= render "text_fields", form: form, publication_fields: @publication || @submitted_publication_fields, errors: errors %>
+    <%= render "contact_warning", scope: "publications.edit_warning" if @confirmation_token %>
+
+    <div class="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
+      <%= link_to t("channels.cancel"), path, class: "auth-button auth-outline border-muted-foreground" %>
+      <%= form.submit t("publications.save"), disabled: conflict,
+        data: { channel_form_target: "submit", publication_confirmation_target: "submit" },
+        class: "auth-button auth-primary disabled:cursor-not-allowed disabled:opacity-50" %>
+    </div>
+  <% end %>
+</section>

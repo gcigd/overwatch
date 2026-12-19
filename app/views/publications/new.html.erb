@@ -35,11 +35,7 @@
           </p>
           <%= form.hidden_field :channel_id, value: publication_fields[:channel_id] %>
         <% elsif @session_required %>
-          <div class="auth-error space-y-2" role="alert" tabindex="-1" autofocus>
-            <p class="font-semibold"><%= t("publications.renew_session") %></p>
-            <p><%= t("publications.renew_session_help") %></p>
-            <%= link_to t("access.title"), access_path, target: "_blank", rel: "noopener", class: "underline underline-offset-4" %>
-          </div>
+          <%= render "renew_session" %>
           <%= form.hidden_field :channel_id %>
         <% else %>
           <% if errors[:base].any? || errors[:attempt_id].any? %>
@@ -53,42 +49,9 @@
           <%= render "channel_choice", form: form %>
         <% end %>
 
-        <% first_invalid = %i[title description].find { |field| errors && errors[field].any? } %>
-        <% { title: Publication::TITLE_LIMIT, description: Publication::DESCRIPTION_LIMIT }.each do |field, limit| %>
-          <% invalid = errors && errors[field].any? %>
-          <% input_options = { value: publication_fields[field], required: true, placeholder: t("publications.#{field}_placeholder"),
-            autofocus: first_invalid == field, aria: { invalid: ("true" if invalid),
-            describedby: ["#{field}-help", ("#{field}-error" if invalid)].compact.join(" ") } } %>
-          <div class="space-y-2">
-            <%= form.label field, t("publications.#{field}"), class: "block text-sm font-medium" %>
-            <% if field == :title %>
-              <%= form.text_field field, **input_options, class: "auth-field" %>
-            <% else %>
-              <%= form.text_area field, **input_options, rows: 6, class: "auth-field min-h-32 py-2" %>
-            <% end %>
-            <p id="<%= field %>-help" class="text-xs leading-5 text-muted-foreground"><%= t("publications.#{field}_help", count: limit) %></p>
-            <% if invalid %>
-              <p id="<%= field %>-error" class="text-sm text-red-800"><%= errors[field].first %></p>
-            <% end %>
-          </div>
-        <% end %>
+        <%= render "text_fields", form: form, publication_fields: publication_fields, errors: errors %>
 
-        <% if @confirmation_token %>
-          <%= hidden_field_tag :confirmation_token, @confirmation_token %>
-          <div class="space-y-3">
-            <div class="rounded-md border border-border bg-accent px-4 py-3 text-sm" role="alert" tabindex="-1" autofocus>
-              <p class="font-semibold"><%= t("publications.review") %></p>
-              <p><%= t("publications.warning") %></p>
-            </div>
-            <label class="flex min-h-11 items-center gap-3 text-sm">
-              <%= check_box_tag :confirmed, "yes", false, required: true,
-                data: { publication_confirmation_target: "consent" },
-                aria: { describedby: "confirmation-help" }, class: "size-4 shrink-0" %>
-              <span><%= t("publications.confirm") %></span>
-            </label>
-            <p id="confirmation-help" class="text-sm text-muted-foreground"><%= t("publications.confirm_help") %></p>
-          </div>
-        <% end %>
+        <%= render "contact_warning", scope: "publications" if @confirmation_token %>
 
         <div class="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
           <%= link_to t("channels.cancel"), cancel_path, class: "auth-button auth-outline border-muted-foreground" %>

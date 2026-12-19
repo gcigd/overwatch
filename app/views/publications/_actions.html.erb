@@ -1,0 +1,53 @@
+<%# locals: (edit_path: nil, copy_action: nil, delete_action: nil) %>
+<div class="relative shrink-0" hidden data-controller="publication-actions"
+  data-action="keydown->publication-actions#navigate mousedown->publication-actions#preserveMenuFocus
+    pointerdown@document->publication-actions#dismiss
+    focusin@document->publication-actions#dismiss pagehide@window->publication-actions#hide">
+  <button type="button" id="publication-actions-trigger" aria-label="<%= t("publications.actions.label") %>"
+    aria-controls="publication-actions" aria-expanded="false"
+    class="auth-button auth-ghost min-w-11 px-2 aria-expanded:bg-card"
+    data-publication-actions-target="trigger" data-publication-link-target="trigger" data-action="publication-actions#toggle">
+    <svg width="20" height="18" viewBox="0 0 20 18" fill="currentColor" aria-hidden="true">
+      <circle cx="3" cy="9" r="1.8"/><circle cx="10" cy="9" r="1.8"/><circle cx="17" cy="9" r="1.8"/>
+    </svg>
+  </button>
+
+  <div id="publication-actions" role="group" aria-labelledby="publication-actions-trigger" hidden
+    data-publication-actions-target="panel"
+    class="absolute top-full right-0 z-2 mt-1 w-40 rounded-lg border border-border bg-card p-1">
+    <% if edit_path.present? %>
+      <%= link_to edit_path, class: "auth-button auth-ghost w-full justify-start gap-3 px-3 py-2.5",
+        data: { action: "publication-actions#close" } do %>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M15 5l4 4M3 21l5-1L21 7a2.8 2.8 0 0 0-4-4L4 16z"/>
+        </svg>
+        <%= t("publications.actions.edit") %>
+      <% end %>
+    <% end %>
+    <% if copy_action.present? %>
+      <button type="button" class="auth-button auth-ghost w-full justify-start gap-3 px-3 py-2.5"
+        data-action="<%= copy_action %> publication-actions#close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/>
+        </svg>
+        <%= t("publications.actions.copy_link") %>
+      </button>
+    <% end %>
+    <% if delete_action.present? %>
+      <% if edit_path.present? || copy_action.present? %>
+        <hr class="my-1 border-border">
+      <% end %>
+      <button type="button" aria-haspopup="dialog" class="auth-button auth-ghost w-full justify-start gap-3 px-3 py-2.5 text-red-700"
+        data-action="publication-actions#close <%= delete_action %>">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>
+        </svg>
+        <%= t("publications.actions.delete") %>
+      </button>
+    <% end %>
+    <% unless edit_path.present? || copy_action.present? || delete_action.present? %>
+      <p class="rounded-md px-3 py-2.5 text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-foreground"
+        tabindex="-1"><%= t("publications.actions.empty") %></p>
+    <% end %>
+  </div>
+</div>

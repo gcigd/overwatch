@@ -1,12 +1,34 @@
 <% content_for :title, t("web_metadata.publication_title", title: @publication.title, brand: t("public_navigation.brand")) %>
 <% content_for :description, publication_excerpt(@publication.description) %>
-<% content_for :canonical_path, publication_path(@publication) %>
-
-<article class="mx-auto max-w-3xl space-y-3 px-4 py-6 sm:px-6 sm:py-8">
-  <%= link_to root_path, class: "auth-button auth-ghost gap-2 px-2" do %>
-    <span aria-hidden="true">←</span>
-    <%= t("access.back_home") %>
+<% path = publication_path(@publication) %>
+<% content_for :canonical_path, path %>
+<% if policy(@publication).edit? %>
+  <% content_for :head do %>
+    <%= javascript_importmap_tags %>
   <% end %>
+  <% link_data = {
+    controller: "publication-link",
+    action: "publication-actions:open->publication-link#reset pagehide@window->publication-link#reset",
+    publication_link_origin_value: public_web_origin, publication_link_path_value: path,
+    publication_link_copied_value: t("publications.actions.copied")
+  } %>
+<% end %>
+
+<%= tag.article class: "mx-auto max-w-3xl space-y-3 px-4 py-6 sm:px-6 sm:py-8", data: link_data do %>
+  <div class="flex items-center justify-between gap-1">
+    <%= link_to root_path, class: "auth-button auth-ghost gap-2 px-2" do %>
+      <span aria-hidden="true">←</span>
+      <%= t("access.back_home") %>
+    <% end %>
+    <% if link_data %>
+      <div class="flex items-center gap-2" data-controller="publication-deletion">
+        <span class="text-sm font-medium" role="status" data-publication-link-target="status"></span>
+        <%= render "publications/actions", edit_path: edit_publication_path(@publication), copy_action: "publication-link#copy",
+          delete_action: ("publication-deletion#open" if @deletion_token) %>
+        <%= render "publications/deletion_dialog" if @deletion_token %>
+      </div>
+    <% end %>
+  </div>
 
   <div class="auth-card space-y-4 [overflow-wrap:anywhere]">
     <div class="space-y-2">
@@ -15,4 +37,11 @@
     </div>
     <p class="leading-relaxed whitespace-pre-wrap"><%= @publication.description %></p>
   </div>
-</article>
+
+  <% if link_data %>
+    <label hidden class="block text-sm font-medium" data-publication-link-target="manual">
+      <%= t("publications.actions.copy_manually") %>
+      <input type="text" readonly class="auth-field mt-1 font-normal" data-publication-link-target="address">
+    </label>
+  <% end %>
+<% end %>

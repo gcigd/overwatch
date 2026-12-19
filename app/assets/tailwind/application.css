@@ -25,7 +25,7 @@
     @apply bg-canvas font-sans text-foreground;
   }
 
-  :where(a, button, input, select, textarea, .legal-document summary, .legal-document h2):focus-visible {
+  :where(a, button, input, select, textarea, summary, .legal-document h2):focus-visible {
     outline: 2px solid var(--color-foreground);
     outline-offset: 3px;
   }

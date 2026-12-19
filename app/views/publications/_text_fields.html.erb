@@ -1,0 +1,22 @@
+<%# locals: (form:, publication_fields:, errors:) %>
+<% first_invalid = %i[title description].find { |field| errors && errors[field].any? } %>
+<% { title: Publication::TITLE_LIMIT, description: Publication::DESCRIPTION_LIMIT }.each do |field, limit| %>
+  <% invalid = errors && errors[field].any? %>
+  <% input_options = { value: publication_fields[field], required: true, placeholder: t("publications.#{field}_placeholder"),
+    autofocus: first_invalid == field, aria: { invalid: ("true" if invalid),
+    describedby: ["#{field}-help", ("#{field}-error" if invalid)].compact.join(" ") } } %>
+  <div class="space-y-2">
+    <%= form.label field, t("publications.#{field}"), class: "block text-sm font-medium" %>
+    <% if field == :description %>
+      <%= form.text_area field, **input_options, rows: 6, class: "auth-field min-h-32 py-2" %>
+    <% elsif publication_fields[field].to_s.include?("\n") %>
+      <%= form.text_area field, **input_options, rows: 2, class: "auth-field py-2" %>
+    <% else %>
+      <%= form.text_field field, **input_options, class: "auth-field" %>
+    <% end %>
+    <p id="<%= field %>-help" class="text-xs leading-5 text-muted-foreground"><%= t("publications.#{field}_help", count: limit) %></p>
+    <% if invalid %>
+      <p id="<%= field %>-error" class="text-sm text-red-800"><%= errors[field].first %></p>
+    <% end %>
+  </div>
+<% end %>
