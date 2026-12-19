@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+unset CDPATH
+temp_root=$(cd -- "${TMPDIR:-/tmp}" && pwd -P)
+cd "$(dirname "$0")/.."
+keep_image=false
+if [[ ${1:-} == --keep-image ]]; then
+  keep_image=true
+  shift
+fi
+sha=$(git rev-parse --verify HEAD)
+if [[ $# != 1 || ${1:-} != "$sha" ]]; then
+  echo "Usage: bin/verify [--keep-image] <full reviewed HEAD SHA>" >&2
+  exit 2
+fi
+
+snapshot=$(mktemp -d "$temp_root/overwatch-ci-XXXXXXXXXXXX")
+started=false
+compose() {
+  docker-compose -p "$project" -f "$snapshot/compose.ci.yaml" "$@"
+}
+
+cleanup() {
+  local status=$?
+  if [[ $started == true ]]; then
+    set -- down --volumes
+    if [[ $keep_image == false || $status != 0 ]]; then
+      set -- "$@" --rmi local
+    fi
+    if ! compose "$@"; then
+      echo "Cleanup failed for $project. Retry with the Compose file in $snapshot." >&2
+      exit 1
+    fi
+  fi
+  cd / || exit 1
+  rm -rf -- "$snapshot" || exit 1
+  exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+git archive --format=tar "$sha" | tar -xf - -C "$snapshot"
+cd "$snapshot"
+project=$(basename "$snapshot" | tr '[:upper:]' '[:lower:]')
+echo "Commit $sha"
+echo "Compose project $project"
+config=$(compose config)
+if grep -Eq '^[[:space:]]+(ports:|network_mode: host$)' <<< "$config"; then
+  echo "CI must not publish ports or use host networking." >&2
+  exit 1
+fi
+started=true
+compose up -d --build --wait
+containers=$(compose ps -q)
+for id in $containers; do
+  published=$(docker port "$id")
+  if [[ -n $published ]]; then
+    echo "Unexpected published port on CI container $id." >&2
+    exit 1
+  fi
+done
+container=$(compose ps -q web)
+image=$(docker inspect --format '{{.Image}}' "$container")
+echo "Test image $image"
+compose exec -T web bin/ci

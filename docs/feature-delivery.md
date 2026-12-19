@@ -49,14 +49,27 @@ Use the existing [Overwatch project](https://app.notion.com/p/3d9f8d0c1c14815b8f
 
 ## Project delivery compatibility
 
-The installed `project-delivery` skill resolves to the supplied shared version. Its Docker, GitHub, and Notion workflow applies here with the repository details below. End-to-end delivery still needs a rehearsal on an authorized Rails task.
+Use the shared `project-delivery` workflow for one authorized Rails implementation at a time. Select `gpt-6.3-astra` with high reasoning for the coordinator. The coordinator reads and updates the live task through the Notion connector and handles GitHub, environments and cleanup. Set `In progress` before execution and keep it through demo feedback and merge. Document unresolved blockers and the condition for resuming before setting `Blocked`.
 
-| Area | Current state |
-| --- | --- |
-| Notion | The feature map and increment database are accessible through the Notion connector. The increment database uses `Propuesto`, `In progress`, `En revisión`, `Blocked`, `Done`, and `Descartada`. Use the live task's own database labels. |
-| Git | Start feature work from freshly fetched `origin/main` on `gcigd/overwatch`. The initial Heroku deployment uses application commit `ca02a6f`. Record the full GitHub baseline SHA for each increment. |
-| Docker | Compose config parses and the existing `web` and `db` services run. Ruby 3.4.13 and a frozen `bundle check` pass in `web`. Use Docker for focused checks and an isolated database for full verification. |
-| Full validation | Use the [isolated verification command](../README.md#run-isolated-verification) to run `bin/ci` with RSpec and a separate PostgreSQL instance. Add browser tooling when an approved feature needs it. |
-| Evidence and review | Use the Git-ignored `tmp/overwatch-delivery/<task-id>/` path for private evidence. Agree on the independent reviewer and verifier and exercise the immutable candidate build, exact-SHA verification, Notion report readback, and disposable Docker cleanup in the first delivery rehearsal. |
+### Start from current main
 
-For an authorized feature, use the shared workflow to review and verify the committed candidate before publishing the PR. Record the evidence on its Notion task and obtain explicit acceptance of the exact SHA before merging. Heroku deployment is a separate approval.
+Fetch main from `gcigd/overwatch` for each new task. Require local main, origin/main and a live query of remote main to agree on one full SHA. Advance a behind main only by safe fast-forward in its clean checkout. Stop for local-only commits, divergence or an unverifiable remote. Preserve existing work when resuming a task.
+
+Create one branch and one linked worktree per task from that SHA. Check the initial HEAD against all three refs again before Docker or editing. Record the time, origin, refs, branch and worktree path. Keep private evidence under the persistent primary checkout's ignored `tmp/overwatch-delivery/<task-id>/` directory, outside the task tree and Docker volumes.
+
+### Develop, demonstrate and verify
+
+Use the named roles in [the agent definitions](../.codex/agents) in this order. Each role returns its own evidence to the coordinator.
+
+1. `delivery_developer` owns implementation, focused checks, corrections and the candidate commit. Use [one development Compose project](../README.md#run-a-task-worktree) for the task. Keep the project, data and URLs stable across edits.
+2. For demonstrable work, `delivery_qa` tests the running change before the user sees it. Keep the one automated browser test per feature limit. After QA PASS, present the URL, scenarios and test access. Wait for explicit functional approval. Repeat corrections, QA and demo as needed. For other tasks, record why a demo is inapplicable. Then freeze the tested candidate.
+3. `delivery_reviewer` reviews the committed diff against the original base, live task and focused evidence. Require PASS on that SHA.
+4. A separate `delivery_verifier` reads the task independently and runs [isolated verification](../README.md#run-isolated-verification) on that same SHA. Record the image ID, executor, commands, outcomes and evidence per criterion. Require PASS for RuboCop, Brakeman, RSpec, all other required local checks and every mandatory criterion before publication.
+
+### Publish and close
+
+Publish the verified branch and PR to GitHub. Confirm origin, tracking branch, local HEAD, remote branch and PR head. Wait for required GitHub checks on the published SHA. Publish and read back the consolidated Notion report. Every new candidate SHA invalidates review, verification and merge authorization. Repeat the demo if the approved behavior changed or is uncertain.
+
+Overwatch authorizes automatic merge for eligible implementation tasks once the shared gates pass. User instructions to hold, PR-only scope and task-specific approval requirements take precedence. Immediately before merging, confirm the exact SHA, current checks, mergeability, target and branch protections. For an authorized PR into main, use `gh pr merge "$pr" --merge --match-head-commit "$sha"`. Verify the merge on remote main. Deployment to Heroku requires separate approval.
+
+Preserve evidence and inspect the task's Compose resources. Release only disposable task resources and verify their absence. After verifying the recorded path, branch, merged head and absence of pending work, remove the temporary worktree without force and verify removal. Preserve shared data. Reread the task, publish and read back the final evidence and cleanup results, then mark `Done`.

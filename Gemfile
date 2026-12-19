@@ -19,6 +19,8 @@ gem "pundit", "~> 2.5"
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 
 group :development, :test do
+  gem "brakeman", require: false
+  gem "rubocop-rails-omakase", require: false
   gem "rspec-rails", "~> 8.0"
 
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem

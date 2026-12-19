@@ -1,0 +1,6 @@
+inherit_gem:
+  rubocop-rails-omakase: rubocop.yml
+
+# Both array padding styles occur in existing code and historical migrations.
+Layout/SpaceInsideArrayLiteralBrackets:
+  Enabled: false

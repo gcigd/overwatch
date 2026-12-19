@@ -20,7 +20,7 @@ services:
     environment:
       MP_DATABASE: /data/mailpit.db
     ports:
-      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:${OVERWATCH_MAILPIT_PORT:-8025}:8025"
     volumes:
       - mailpit_data:/data
 
@@ -35,7 +35,7 @@ services:
       <<: *postgres_environment
       POSTGRES_HOST: db
       SMTP_HOST: mailpit
-      LUMETRAL_PUBLIC_ORIGIN: ${LUMETRAL_PUBLIC_ORIGIN:-http://localhost:3000}
+      LUMETRAL_PUBLIC_ORIGIN: ${LUMETRAL_PUBLIC_ORIGIN:-http://localhost:${OVERWATCH_WEB_PORT:-3000}}
     command:
       - sh
       - -ec
@@ -45,7 +45,7 @@ services:
         bin/rails tailwindcss:build
         exec bin/rails server --binding 0.0.0.0
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${OVERWATCH_WEB_PORT:-3000}:3000"
     volumes:
       - .:/app
 

@@ -17,5 +17,7 @@
 ## Task delivery
 
 - Use `project-delivery` for an authorized Notion implementation task. Read the live task through the Notion connector and use its actual statuses and agreed acceptance criteria.
-- Follow the [repository delivery setup](docs/feature-delivery.md#project-delivery-compatibility) for the source baseline, evidence, independent review and verification, and exact-SHA acceptance.
+- Follow the [repository delivery setup](docs/feature-delivery.md#project-delivery-compatibility). Synchronize local and remote main before creating the task worktree. Use the four roles in `.codex/agents` as applicable. Only the developer edits the candidate.
+- For demonstrable work, get QA PASS and explicit user approval of the demo before independent code review. Require independent review and isolated verification of the same commit before publishing a PR.
+- Automatic authorization and merge apply only to eligible delivery tasks after all gates pass. Honor any explicit hold, PR-only request or requirement for manual approval.
 - Keep secrets and private logs out of evidence. Use read-only Heroku operations for inspection. Get explicit approval before writing to Heroku, changing paid resources, or deploying to production.
