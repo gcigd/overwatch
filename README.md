@@ -36,6 +36,8 @@ docker-compose up -d --build --wait
 
 Keep these settings for every development command in this task, including retries and teardown. Compose mounts this worktree and scopes the database and inbox volumes to this project. The server uses `http://localhost:13001` and Mailpit uses `http://localhost:18025` in this example. An explicit `LUMETRAL_PUBLIC_ORIGIN` overrides the default derived from the web port. Reuse the same server for corrections and demo approval.
 
+Use a separate browser profile or isolated browser context for each concurrent authenticated demo. Cookies on `localhost` are shared across ports within the same profile.
+
 ## Run development commands
 
 Run **all development commands** inside Docker with the `docker-compose exec` prefix. Use the `web` service for Ruby, Rails, Bundler, and tests. Use `db` for the PostgreSQL client.
@@ -74,6 +76,8 @@ bin/verify "$reviewed_sha"
 The host wrapper checks HEAD, exports the committed tree with Git and starts a unique Compose project from that snapshot. Local edits are excluded. The test container runs `bin/ci` with a temporary PostgreSQL instance, no mounted source and no published ports. It prepares the database, runs RuboCop without autocorrection, scans Rails with Brakeman and runs the full RSpec suite.
 
 Capture the output privately, including the commit, project and image ID. Check the exit status. The wrapper tears down its CI services and local image on success or failure. If teardown fails, use the reported project and snapshot for recovery. Check the inventory before closing the task. Development services remain separate.
+
+If the delivery contract needs a later runtime check, run `bin/verify --keep-image "$reviewed_sha"`. A successful run then retains the project image. Use the recorded image ID for that check. At cleanup, confirm the task tag still points to that ID before removing the tag.
 
 ## Render deployment option
 
