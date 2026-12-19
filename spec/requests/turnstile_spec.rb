@@ -51,6 +51,16 @@ RSpec.describe "Turnstile for access codes", type: :request do
     Nokogiri::HTML5(response.body)
   end
 
+  def request_logs
+    output = StringIO.new
+    capture = ActiveSupport::Logger.new(output)
+    Rails.logger.broadcast_to(capture)
+    yield
+    output.string.lines.map(&:strip)
+  ensure
+    Rails.logger.stop_broadcasting_to(capture)
+  end
+
   shared_examples "local access" do
     it "sends and resends without a widget, script, provider request or credentials" do
       expect(Net::HTTP).not_to receive(:start)
@@ -257,23 +267,52 @@ RSpec.describe "Turnstile for access codes", type: :request do
     expect(TurnstileRedemption.sole.token_digest).to eq(Digest::SHA256.hexdigest("new"))
   end
 
+  [Net::HTTPHeaderSyntaxError, Zlib::DataError].each do |failure|
+    it "recovers from #{failure} on both routes without disclosing details or changing the pending code" do
+      allow(http).to receive(:request).and_raise(failure, "private provider details")
+      expect(request_logs { send_code("failed-send") }).to eq(["turnstile operation=send result=unavailable count=1"])
+      expect(response).to have_http_status(:service_unavailable)
+      expect(page.at_css("#access-error[role='alert']").text).to include("temporarily unavailable")
+      expect(messages).to be_empty
+      expect(EmailChallenge.count).to eq(0)
+      expect(EmailChallengeLimit.where(operation: "email_send")).to be_empty
+
+      allow(http).to receive(:request).and_return(approved)
+      send_code("retry-send")
+      expect(messages.size).to eq(1)
+      original = EmailChallenge.sole
+      travel 60.seconds
+      allow(http).to receive(:request).and_raise(failure, "private provider details")
+      expect(request_logs { resend("failed-resend") }).to eq(["turnstile operation=resend result=unavailable count=1"])
+      expect(response).to have_http_status(:service_unavailable)
+      expect(page.at_css("#access-error[role='alert']").text).to include("temporarily unavailable")
+      expect(messages.size).to eq(1)
+      expect(EmailChallenge.sole.attributes).to eq(original.attributes)
+      expect(EmailChallengeLimit.find_by!(operation: "email_send").used).to eq(1)
+
+      allow(http).to receive(:request).and_return(approved)
+      resend("retry-resend")
+      expect(messages.size).to eq(2)
+      expect(EmailChallenge.sole).not_to eq(original)
+      post verify_access_path, params: { otp: }
+      expect(response).to redirect_to(onboarding_path)
+    end
+  end
+
   it "logs only fixed operation and outcome counts and filters the widget response" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
     expect(filter.filter("cf-turnstile-response" => "private").values).to eq(["[FILTERED]"])
-    output = StringIO.new
-    capture = ActiveSupport::Logger.new(output)
-    Rails.logger.broadcast_to(capture)
-    allow(http).to receive(:request).and_return(approved)
-    send_code("private-token")
-    resend(nil)
-    allow(http).to receive(:request).and_raise(SocketError, "private-error")
-    resend("private-retry")
-    expect(output.string.lines.map(&:strip)).to eq([
+    counts = request_logs do
+      allow(http).to receive(:request).and_return(approved)
+      send_code("private-token")
+      resend(nil)
+      allow(http).to receive(:request).and_raise(SocketError, "private-error")
+      resend("private-retry")
+    end
+    expect(counts).to eq([
       "turnstile operation=send result=approved count=1",
       "turnstile operation=resend result=rejected count=1",
       "turnstile operation=resend result=unavailable count=1"
     ])
-  ensure
-    Rails.logger.stop_broadcasting_to(capture)
   end
 end

@@ -70,7 +70,7 @@ class Turnstile
         open_timeout: 3, read_timeout: 5, write_timeout: 3) { |http| http.request(request) }
       JSON.parse(response.body) if response.is_a?(Net::HTTPOK) && response.body.present?
     rescue Timeout::Error, SocketError, SystemCallError, IOError, OpenSSL::SSL::SSLError,
-      Net::ProtocolError, Net::HTTPBadResponse, JSON::ParserError
+      Net::ProtocolError, Net::HTTPBadResponse, Net::HTTPHeaderSyntaxError, Zlib::Error, JSON::ParserError
       nil
     end
   end
