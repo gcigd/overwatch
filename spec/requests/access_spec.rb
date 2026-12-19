@@ -361,6 +361,24 @@ RSpec.describe "Passwordless access", type: :request do
     expect(User.sole.username).to eq("corrected_reader")
   end
 
+  it "rejects the previous legal versions until the user explicitly accepts the current pair" do
+    verify_email
+
+    expect { register(terms: "lumetral-v2", privacy: "lumetral-v2") }.not_to change(User, :count)
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(LegalAcceptance.count).to eq(0)
+    form = Nokogiri::HTML5(response.body).at_css("form[action='#{onboarding_path}']")
+    expect(form.at_css("input[name=agreement]")["checked"]).to be_nil
+    expect(form.at_css("input[name=terms]")["value"]).to eq("lumetral-v3")
+    expect(form.at_css("input[name=privacy]")["value"]).to eq("lumetral-v3")
+
+    register
+    expect(response).to redirect_to(member_path)
+    expect(User.sole.legal_acceptances.pluck(:document, :version).to_h).to eq(
+      "terms" => "lumetral-v3", "privacy" => "lumetral-v3"
+    )
+  end
+
   it "refreshes a stale legal selection without carrying forward consent" do
     verify_email
     old_selection = registration_fields

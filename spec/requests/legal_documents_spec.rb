@@ -23,9 +23,9 @@ RSpec.describe "Legal documents", type: :request do
       expect(page.at_css("title").text).to eq(title)
       expect(article["lang"]).to eq("en")
       expect(article.at_css("h1").text).to eq(title)
-      expect(article.at_css("header").text.squish).to include("Effective date December 13, 2026", "Version: lumetral-v2")
+      expect(article.at_css("header").text.squish).to include("Effective date December 19, 2026", "Version: lumetral-v3")
       expect(article.text.squish).to include("Lumetral operates")
-      expect(article.at_css("time[datetime='2026-12-13']").text).to eq("December 13, 2026")
+      expect(article.at_css("time[datetime='2026-12-19']").text).to eq("December 19, 2026")
       expect(article.text).not_to include("obsolete", "The date this final version is published.")
       expect(article.text).not_to match(/\[[^\]]+\]/)
       expect(article.at_css('a[href="mailto:contacto@lumetral.com"]')).to be_present
@@ -62,12 +62,20 @@ RSpec.describe "Legal documents", type: :request do
     end
   end
 
-  it "describes the hosting region and lists the providers in the privacy notice" do
+  it "describes U.S. services and email processing without naming providers" do
     get privacy_notice_path
 
     article = Nokogiri::HTML5(response.body).at_css("article")
-    expect(article.css("section ul li")).not_to be_empty
-    expect(article.text.squish).to include("Heroku’s United States region", "Mailgun")
+    section = article.at_css("#who-may-receive-data").parent
+    expect(section.css("ul")).to be_empty
+    expect(section.css("p").map { |paragraph| paragraph.text.squish }).to eq([
+      "Other people can see public channel details and posts. A public post shows its author's username. " \
+        "We use your email address privately for access and related communications.",
+      "We use U.S. services to host Lumetral, store and recover data, and send access codes. " \
+        "Our email provider may process your messages in the U.S. or elsewhere.",
+      "We may also disclose data to comply with a legal obligation or a valid request from a competent authority."
+    ])
+    expect(article.text).not_to match(/Heroku|Mailgun|Dynadot/i)
   end
 
   it "returns a useful 404 for an unknown document" do
