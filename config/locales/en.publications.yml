@@ -46,6 +46,17 @@ en:
       copied: Link copied
       copy_manually: Copy the link manually
       delete: Delete
+    deletion:
+      question: Delete publication?
+      warning: This publication will be permanently deleted. This action cannot be undone.
+      confirm: Delete publication
+      pending: Deleting…
+      deleted: Publication deleted
+      review: Review publication
+      open: Open publication
+      conflict: This publication changed. Review the latest version and confirm again if you still want to delete it.
+      expired: This confirmation expired. Open the publication and try again.
+      failed: We couldn’t confirm the deletion. Open the publication to check its status before trying again.
     feed:
       title: Recent publications
       empty: No publications yet.

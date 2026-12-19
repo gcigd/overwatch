@@ -1,0 +1,22 @@
+<dialog class="auth-card m-auto w-[calc(100%-2rem)] max-w-[404px] text-foreground backdrop:bg-black/35"
+  aria-labelledby="delete-question" aria-describedby="delete-title delete-warning"
+  data-publication-deletion-target="dialog"
+  data-action="cancel->publication-deletion#cancel pagehide@window->publication-deletion#reset">
+  <div class="space-y-2">
+    <h2 id="delete-question" class="text-xl font-semibold tracking-tight"><%= t("publications.deletion.question") %></h2>
+    <p id="delete-title" class="truncate text-sm font-semibold"><%= @publication.title %></p>
+    <p id="delete-warning" class="text-[15px] leading-relaxed"><%= t("publications.deletion.warning") %></p>
+  </div>
+  <%= form_with url: publication_path(@publication), method: :delete,
+    data: { controller: "channel-form",
+      action: "submit->channel-form#submit submit->publication-deletion#pending pageshow@window->channel-form#restore",
+      channel_form_pending_label_value: t("publications.deletion.pending") } do |form| %>
+    <%= hidden_field_tag :deletion_token, @deletion_token %>
+    <div class="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
+      <button type="button" autofocus class="auth-button auth-outline border-muted-foreground"
+        data-publication-deletion-target="cancel" data-action="publication-deletion#cancel"><%= t("channels.cancel") %></button>
+      <%= form.submit t("publications.deletion.confirm"), class: "auth-button auth-primary bg-red-700",
+        data: { channel_form_target: "submit" } %>
+    </div>
+  <% end %>
+</dialog>

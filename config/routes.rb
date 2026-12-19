@@ -15,7 +15,7 @@ Rails.application.routes.draw do
   get "events/create/new", to: "publications#new", as: :new_publication
   post "events/create/new", to: "publications#create", as: :create_publication
 
-  resources :publications, path: "events", only: %i[show edit update], format: false
+  resources :publications, path: "events", only: %i[show edit update destroy], format: false
   resources :channels, only: %i[index show], param: :slug, format: false do
     post :join, on: :member
   end

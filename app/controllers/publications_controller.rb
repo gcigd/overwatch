@@ -3,11 +3,12 @@ class PublicationsController < ApplicationController
   before_action :no_store
   before_action :load_publication, only: %i[show edit]
   before_action :read_edit, only: :update
-  after_action :verify_policy_scoped, only: %i[show edit update]
+  before_action :read_deletion, only: :destroy
+  after_action :verify_policy_scoped, only: %i[show edit update destroy]
   after_action :verify_authorized, except: :show
 
   rescue_from Pundit::NotAuthorizedError, with: :reject_composer
-  rescue_from ActionController::InvalidAuthenticityToken, with: :recover_composer
+  rescue_from ActionController::InvalidAuthenticityToken, with: :recover_form
 
   def new
     authorize Publication
@@ -54,6 +55,9 @@ class PublicationsController < ApplicationController
   end
 
   def show
+    if policy(@publication).destroy?
+      @deletion_token = deletion_verifier.generate(@publication.lock_version, purpose: deletion_purpose(@publication.id))
+    end
   end
 
   def edit
@@ -83,7 +87,58 @@ class PublicationsController < ApplicationController
     render_edit_retry
   end
 
+  def destroy
+    slug = Publication.transaction do
+      @publication = policy_scope(Publication).lock.find(@publication_id)
+      authorize @publication
+
+      # The session may have expired or been revoked while waiting for the row.
+      raise Pundit::NotAuthorizedError unless current_session.reload.expires_at.future?
+      raise ActiveRecord::StaleObjectError.new(@publication, "destroy") unless @publication.lock_version == @deletion_version
+
+      channel_slug = @publication.channel.slug
+      @publication.destroy!
+      channel_slug
+    end
+
+    redirect_to channel_path(slug), status: :see_other, flash: { publication_deleted: slug }
+  rescue ActiveRecord::RecordNotFound, Pundit::NotAuthorizedError
+    skip_authorization unless @publication
+    render_missing_publication
+  rescue ActiveRecord::StaleObjectError
+    render :deletion_failed, status: :conflict, locals: { message: t("publications.deletion.conflict") }
+  rescue ActiveRecord::RecordNotDestroyed, ActiveRecord::StatementInvalid,
+      ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed
+    render_deletion_retry
+  end
+
   private
+
+  def deletion_verifier
+    Rails.application.message_verifier(:publication_deletion)
+  end
+
+  def deletion_purpose(id)
+    "#{id}:#{current_session&.id}"
+  end
+
+  def read_deletion
+    @publication_id = request.path_parameters.fetch(:id)
+    token = request.request_parameters["deletion_token"]
+    if token.is_a?(String) && token.bytesize <= 1024
+      @deletion_version = deletion_verifier.verified(token, purpose: deletion_purpose(@publication_id))
+    end
+    render_missing_publication unless @deletion_version
+  rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed, ActiveRecord::StatementInvalid
+    render_deletion_retry
+  end
+
+  def render_deletion_retry
+    @current_session = nil
+    skip_policy_scope
+    skip_authorization
+    render :deletion_failed, status: :service_unavailable, locals: { message: t("publications.deletion.failed") }
+  end
 
   def edit_verifier
     Rails.application.message_verifier(:publication_edit)
@@ -157,10 +212,15 @@ class PublicationsController < ApplicationController
     Publication.new(@submitted_publication_fields.merge(author: current_user))
   end
 
-  def recover_composer(error)
-    raise error unless request.origin == request.base_url && %w[create update].include?(action_name)
+  def recover_form(error)
+    raise error unless request.origin == request.base_url && %w[create update destroy].include?(action_name)
 
     no_store
+    if action_name == "destroy"
+      prevent_indexing
+      @publication_id = request.path_parameters.fetch(:id)
+      return render :deletion_failed, status: :unprocessable_content, locals: { message: t("publications.deletion.expired") }
+    end
     return recover_edit if action_name == "update"
 
     @publication = submitted_publication

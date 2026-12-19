@@ -32,7 +32,7 @@ RSpec.describe "Publication edit form", type: :request do
     detail = publication_path(publication)
     get detail, params: { from: "home" }
     actions = page.css("#publication-actions a, #publication-actions button")
-    expect(actions.map { |action| action.text.squish }).to eq(["Edit", "Copy link"])
+    expect(actions.map { |action| action.text.squish }).to eq(["Edit", "Copy link", "Delete"])
     expect(actions.first["href"]).to eq("#{detail}/edit")
 
     get actions.first["href"]

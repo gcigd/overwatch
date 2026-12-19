@@ -21,9 +21,11 @@
       <%= t("access.back_home") %>
     <% end %>
     <% if link_data %>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2" data-controller="publication-deletion">
         <span class="text-sm font-medium" role="status" data-publication-link-target="status"></span>
-        <%= render "publications/actions", edit_path: edit_publication_path(@publication), copy_action: "publication-link#copy" %>
+        <%= render "publications/actions", edit_path: edit_publication_path(@publication), copy_action: "publication-link#copy",
+          delete_action: ("publication-deletion#open" if @deletion_token) %>
+        <%= render "publications/deletion_dialog" if @deletion_token %>
       </div>
     <% end %>
   </div>
