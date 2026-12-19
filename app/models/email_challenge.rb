@@ -18,12 +18,16 @@ class EmailChallenge < ApplicationRecord
   end
 
   class << self
-    def request_code(address, client_address: nil)
+    def request_code(address, client_address: nil, turnstile_token: nil, resend: false)
       network_quota_expires_at = consume_network_attempt("ip_send", IP_SEND_LIMIT, client_address)
       return { quota_expires_at: network_quota_expires_at } if network_quota_expires_at
 
       email = normalize_email(address)
       return :invalid unless email
+
+      check = Turnstile.verify(turnstile_token, operation: resend ? :resend : :send)
+      return :turnstile_rejected if check == :rejected
+      return :turnstile_unavailable unless check == :approved
 
       email_key = digest("email", email)
       with_email_limits(email_key) do |sends, failures|

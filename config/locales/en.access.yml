@@ -17,6 +17,8 @@ en:
     resend_restart: "Return to the email form to request a new code."
     resend_help: "Haven’t received the code yet?"
     resend_ready: "You can try requesting a new code now."
+    retry_check: "Retry security check"
+    enable_javascript: "Enable JavaScript to complete the security check and request a code."
     retry_wait:
       minutes:
         one: "%{count} minute"
@@ -47,6 +49,8 @@ en:
       resend_quota: "The code request limit resets in %{wait}."
       resend_quota_reset: "The code request limit has reset."
       delivery_unavailable: "We could not send the code. Try again after 60 seconds."
+      turnstile_rejected: "Complete the security check again to request a code."
+      turnstile_unavailable: "The security check is temporarily unavailable. Try again."
       start_again: "Start again by requesting a new code."
   activemodel:
     errors:

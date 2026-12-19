@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_233400) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_054000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -107,6 +107,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_233400) do
     t.datetime "updated_at", null: false
     t.index ["token_key"], name: "index_sessions_on_token_key", unique: true
     t.index ["user_id"], name: "index_sessions_on_user_id"
+  end
+
+  create_table "turnstile_redemptions", primary_key: "token_digest", id: :string, force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.index ["created_at"], name: "index_turnstile_redemptions_on_created_at"
   end
 
   create_table "users", force: :cascade do |t|

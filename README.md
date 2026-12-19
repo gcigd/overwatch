@@ -54,6 +54,52 @@ docker-compose exec db psql -U overwatch -d overwatch_development
 
 When `Gemfile` dependencies or the `Dockerfile` change, rebuild the image with `docker-compose up --build`.
 
+## Turnstile for access codes
+
+**Development.** Once the Docker images and dependencies are available, run
+`docker-compose up -d --no-build --pull never --wait` offline. Leave
+`LUMETRAL_TURNSTILE_PREVIEW` unset or set it to `false`. Rails skips the widget
+and Siteverify. Use a synthetic address on [the access page](http://localhost:3000/access),
+read the code in [Mailpit](http://localhost:8025), wait 60 seconds, request a new
+code and enter the replacement. The normal email and IP limits apply.
+
+**Connected preview.** Run
+`LUMETRAL_TURNSTILE_PREVIEW=true docker-compose up -d --wait web` to recreate
+the development server with Cloudflare's [visible test widget and matching test secret](https://developers.cloudflare.com/turnstile/troubleshooting/testing/).
+Repeat the flow at mobile and desktop widths. The email form shows the
+widget immediately. The code page contacts Cloudflare only when you request
+a resend. After the 60-second countdown, activate **Send a new code** by mouse
+or keyboard. A fresh check runs and the form submits automatically on success.
+Only an interactive challenge should become visible. Disconnect before
+requesting a resend, reconnect and retry. You can still enter the original code
+while the resend check is pending or unavailable.
+Run `LUMETRAL_TURNSTILE_PREVIEW=false docker-compose up -d --wait web` to
+return to offline mode. Network errors never switch modes.
+
+**Test and CI.** No external connectivity or real keys are needed for the tests.
+Run `docker-compose exec web bundle exec rspec spec/requests/turnstile_spec.rb spec/requests/access_spec.rb spec/models/email_challenge_spec.rb`.
+The Turnstile request specs simulate the Siteverify HTTP exchange, including
+timeouts, replay, hostname checks and recovery. The concurrency spec simulates
+two successful provider validations and tests the database constraint.
+
+**Production preparation.** Before activation, review the privacy notice impact
+and confirm every actual sign-in hostname. Rails accepts only `lumetral.com`.
+Configure a [Managed widget](https://developers.cloudflare.com/turnstile/get-started/widget-management/dashboard/)
+for that domain in Rest of World with pre-clearance off. Exclude development
+hosts. Provision `LUMETRAL_TURNSTILE_SITE_KEY` and
+`LUMETRAL_TURNSTILE_SECRET_KEY` through Heroku's secure configuration channel.
+Only the site key is public. Run the database migration before serving traffic.
+Production ignores preview and blocks new sends on missing or test credentials.
+Existing codes and signed-in sessions remain usable.
+
+Rails checks the IP quota before contacting
+[Siteverify](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/).
+Only a successful check allows the email quota and delivery step. To cover
+delayed replay detection, PostgreSQL atomically records a digest of each
+approved production token. Later approvals prune digests older than five
+minutes. Monitor the `turnstile` log counters by operation (`send`, `resend`)
+and result (`approved`, `rejected`, `unavailable`).
+
 ## Web identity and sharing
 
 Set `LUMETRAL_PUBLIC_ORIGIN` to the public HTTPS origin without a path or
