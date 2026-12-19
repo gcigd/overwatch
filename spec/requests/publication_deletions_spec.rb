@@ -374,6 +374,9 @@ RSpec.describe "Deleting a publication", type: :request do
       expect(result.status).to eq(401)
       expect(result.body).to include(draft[:title], draft[:description], "Sign in in another tab")
       expect(result.body).not_to include(publication.description, channel.name)
+      header = Nokogiri::HTML5(result.body).at_css("header")
+      expect(header.at_css("a[href='#{access_path}']")).to be_present
+      expect(header.at_css("a[href='#{new_publication_path}']")).to be_nil
       expect(publication.reload.lock_version).to eq(0)
       expect(publication.edit_attempts).to be_empty
     end
