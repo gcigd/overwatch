@@ -134,7 +134,10 @@ RSpec.describe "Deleting a publication", type: :request do
     expect(PublicationAttempt.find_by!(author:, attempt_id: original[:attempt_id]).attributes.keys).to match_array(%w[author_id attempt_id])
     expect([other.reload.attributes, channel.reload.attributes, channel.channel_memberships.order(:id).pluck(:user_id)]).to eq(saved)
     follow_redirect!
-    expect(page.at_css("main [role=status]").text).to eq("Publication deleted")
+    notice = page.at_css("main [role=status][autofocus]")
+    expect(notice.text.squish).to eq("Publication deleted")
+    expect(notice.previous_element["href"]).to eq(channels_path)
+    expect(notice.next_element.at_css("h1").text).to eq(channel.name)
     [channel_path(channel.slug), root_path].each do |feed|
       get feed
       expect(page.at_css("article a[href='#{publication_path(other)}']")).to be_present
