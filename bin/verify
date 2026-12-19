@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+sha=$(git rev-parse --verify HEAD)
+if [[ $# != 1 || ${1:-} != "$sha" ]]; then
+  echo "Usage: bin/verify <full reviewed HEAD SHA>" >&2
+  exit 2
+fi
+
+snapshot=$(mktemp -d "${TMPDIR:-/tmp}/overwatch-ci-XXXXXXXXXXXX")
+started=false
+compose() {
+  docker-compose -p "$project" -f "$snapshot/compose.ci.yaml" "$@"
+}
+
+cleanup() {
+  local status=$?
+  if [[ $started == true ]]; then
+    if ! compose down --volumes --rmi local; then
+      echo "Cleanup failed for $project. Retry with the Compose file in $snapshot." >&2
+      exit 1
+    fi
+  fi
+  cd / || exit 1
+  rm -rf -- "$snapshot" || exit 1
+  exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+git archive --format=tar "$sha" | tar -xf - -C "$snapshot"
+cd "$snapshot"
+project=$(basename "$snapshot" | tr '[:upper:]' '[:lower:]')
+echo "Commit $sha"
+echo "Compose project $project"
+started=true
+compose up -d --build --wait
+container=$(compose ps -q web)
+image=$(docker inspect --format '{{.Image}}' "$container")
+echo "Test image $image"
+compose exec -T web bin/ci

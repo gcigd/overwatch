@@ -24,6 +24,18 @@ To try code reloading, edit `app/controllers/home_controller.rb` and refresh the
 
 Press `Ctrl+C` to stop the services. PostgreSQL data persists in the `postgres_data` volume and captured mail persists in `mailpit_data`.
 
+### Run a task worktree
+
+After the [main and worktree checks](docs/feature-delivery.md#project-delivery-compatibility), choose a unique project name and two free loopback ports. Run from the task worktree. For example, for task 123:
+
+```sh
+export COMPOSE_PROJECT_NAME=overwatch-dev-123
+export OVERWATCH_WEB_PORT=13001 OVERWATCH_MAILPIT_PORT=18025
+docker-compose up -d --build --wait
+```
+
+Keep these settings for every development command in this task, including retries and teardown. Compose mounts this worktree and scopes the database and inbox volumes to this project. The server uses `http://localhost:13001` and Mailpit uses `http://localhost:18025` in this example. An explicit `LUMETRAL_PUBLIC_ORIGIN` overrides the default derived from the web port. Reuse the same server for corrections and demo approval.
+
 ## Run development commands
 
 Run **all development commands** inside Docker with the `docker-compose exec` prefix. Use the `web` service for Ruby, Rails, Bundler, and tests. Use `db` for the PostgreSQL client.
@@ -32,6 +44,8 @@ Run **all development commands** inside Docker with the `docker-compose exec` pr
 docker-compose exec web bin/rails console
 docker-compose exec web bin/rails db:migrate
 docker-compose exec web bundle exec rspec
+docker-compose exec web bundle exec rubocop
+docker-compose exec web bundle exec brakeman --quiet --no-pager
 docker-compose exec web bundle check
 docker-compose exec db psql -U overwatch -d overwatch_development
 ```
@@ -51,17 +65,15 @@ from the public publication read.
 
 ## Run isolated verification
 
-Run this from the project root to build a test image, prepare a fresh PostgreSQL database, and run RSpec through `bin/ci`. The services have no published ports, and Compose removes the CI resources when the shell exits.
+From the worktree root, supply the full SHA approved by the independent reviewer. For a self-check, use `bin/verify "$(git rev-parse HEAD)"`.
 
 ```sh
-(
-  export COMPOSE_FILE=compose.ci.yaml
-  export COMPOSE_PROJECT_NAME="overwatch-ci-$(date +%s)-$$"
-  trap 'docker-compose down --volumes --rmi local' EXIT
-  docker-compose up -d --build --wait &&
-    docker-compose exec -T web bin/ci
-)
+bin/verify "$reviewed_sha"
 ```
+
+The host wrapper checks HEAD, exports the committed tree with Git and starts a unique Compose project from that snapshot. Local edits are excluded. The test container runs `bin/ci` with a temporary PostgreSQL instance, no mounted source and no published ports. It prepares the database, runs RuboCop without autocorrection, scans Rails with Brakeman and runs the full RSpec suite.
+
+Capture the output privately, including the commit, project and image ID. Check the exit status. The wrapper tears down its CI services and local image on success or failure. If teardown fails, use the reported project and snapshot for recovery. Check the inventory before closing the task. Development services remain separate.
 
 ## Render deployment option
 
