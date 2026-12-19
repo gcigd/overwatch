@@ -1,0 +1,18 @@
+<% if (site_key = Turnstile.site_key) %>
+  <%= javascript_include_tag "turnstile", type: "module" %>
+  <%= tag.div id: "turnstile-widget", hidden: @code_step,
+    data: { sitekey: site_key, execution: @code_step ? "execute" : "render" } %>
+  <% if @code_step %>
+    <%= hidden_field_tag "cf-turnstile-response", nil, autocomplete: "off" %>
+  <% end %>
+  <div id="turnstile-error" class="mb-3" hidden>
+    <p role="alert" class="auth-error"><%= t("access.errors.turnstile_unavailable") %></p>
+    <button type="button" class="auth-button auth-outline mt-2"><%= t("access.retry_check") %></button>
+  </div>
+  <noscript><p role="alert" class="auth-error"><%= t("access.enable_javascript") %></p></noscript>
+<% else %>
+  <% unless @access_error == :turnstile_unavailable %>
+    <p role="alert" class="auth-error"><%= t("access.errors.turnstile_unavailable") %></p>
+  <% end %>
+  <%= link_to t("access.retry_check"), access_path(restart: ("yes" unless @code_step)), class: "auth-button auth-outline" %>
+<% end %>

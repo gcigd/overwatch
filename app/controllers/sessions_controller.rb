@@ -62,7 +62,8 @@ class SessionsController < ApplicationController
   end
 
   def send_code(email, code_step:)
-    result = EmailChallenge.request_code(email, client_address:)
+    result = EmailChallenge.request_code(email, client_address:, resend: code_step,
+      turnstile_token: request.request_parameters["cf-turnstile-response"])
     case result
     in { quota_expires_at: }
       render_access_error(:quota_limited, code_step:, quota_expires_at:)
@@ -82,6 +83,8 @@ class SessionsController < ApplicationController
     when :quota_limited then [ :limited, :too_many_requests ]
     when :limited then [ action_name == "resend" ? :resend_limited : :limited, :too_many_requests ]
     when :unavailable then [ :delivery_unavailable, :service_unavailable ]
+    when :turnstile_rejected then [ result, :unprocessable_content ]
+    when :turnstile_unavailable then [ result, :service_unavailable ]
     else
       [ code_step ? :invalid_code : :invalid_email, :unprocessable_content ]
     end

@@ -67,11 +67,14 @@
         <% end %>
         <div class="grid gap-2 sm:flex sm:flex-wrap">
           <% if @show_resend %>
-            <%= button_to resend_access_path, class: "auth-button auth-outline w-full gap-2",
-              aria: { describedby: "resend-help" },
-              data: { resend_code_target: "button" } do %>
-              <%= t("access.resend") %>
-              <span hidden class="tabular-nums" data-resend-code-target="countdown"></span>
+            <%= form_with url: resend_access_path, class: ("min-w-0" if Turnstile.required?) do |form| %>
+              <%= render "turnstile" if Turnstile.required? %>
+              <%= form.button class: "auth-button auth-outline w-full gap-2",
+                aria: { describedby: "resend-help" },
+                data: { resend_code_target: "button" } do %>
+                <%= t("access.resend") %>
+                <span hidden class="tabular-nums" data-resend-code-target="countdown"></span>
+              <% end %>
             <% end %>
           <% end %>
           <%= link_to t("access.change_email"), access_path(restart: "yes"), class: "auth-button auth-ghost" %>
@@ -86,6 +89,7 @@
             aria: { invalid: error == :invalid_email, describedby: error == :invalid_email ? "email-help access-error" : "email-help" } %>
           <p id="email-help" class="text-xs leading-5 text-muted-foreground"><%= t("access.email_help") %></p>
         </div>
+        <%= render "turnstile" if Turnstile.required? %>
         <%= form.submit t("access.send"), class: "auth-button auth-primary w-full" %>
       <% end %>
     <% end %>

@@ -123,6 +123,7 @@ RSpec.describe EmailChallenge, type: :model do
     after do
       EmailChallenge.delete_all
       EmailChallengeLimit.delete_all
+      TurnstileRedemption.delete_all
     end
 
     def concurrently(&operation)
@@ -147,6 +148,21 @@ RSpec.describe EmailChallenge, type: :model do
 
       expect(results).to contain_exactly(be_a(String), :limited)
       expect(ActionMailer::Base.deliveries.size).to eq(1)
+    end
+
+    it "accepts a concurrent Turnstile redemption only once across different email addresses" do
+      allow(Turnstile).to receive(:required?).and_return(true)
+      allow(Turnstile).to receive(:site_key).and_return("synthetic-site-key")
+      allow(Turnstile).to receive(:siteverify).and_return("success" => true, "hostname" => "lumetral.com")
+
+      results = concurrently do
+        described_class.request_code("#{SecureRandom.hex}@example.test", turnstile_token: "same-token")
+      end
+
+      expect(results).to contain_exactly(be_a(String), :turnstile_rejected)
+      expect(ActionMailer::Base.deliveries.size).to eq(1)
+      expect(TurnstileRedemption.count).to eq(1)
+      expect(EmailChallengeLimit.where(operation: "email_send").count).to eq(1)
     end
 
     it "allows only one proof when the same correct code is submitted simultaneously" do

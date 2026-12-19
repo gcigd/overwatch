@@ -35,6 +35,7 @@ services:
       <<: *postgres_environment
       POSTGRES_HOST: db
       SMTP_HOST: mailpit
+      LUMETRAL_TURNSTILE_PREVIEW: ${LUMETRAL_TURNSTILE_PREVIEW:-false}
       LUMETRAL_PUBLIC_ORIGIN: ${LUMETRAL_PUBLIC_ORIGIN:-http://localhost:${OVERWATCH_WEB_PORT:-3000}}
     command:
       - sh
